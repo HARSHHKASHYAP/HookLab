@@ -52,3 +52,15 @@ This is a starter scaffold and has not been security-audited or deployed. Before
 
 ## Deployment note
 GitHub Pages only hosts static files. It cannot run this Node API or PostgreSQL. Deploy the API and database to a separate trusted hosting provider, configure environment secrets there, then point the frontend API base URL to that deployment. Do not commit real credentials or paste them into chat.
+
+
+## Workspace frontend integration
+
+The static workspace at `app/` includes `api.js`, which can connect to a separately deployed API:
+- API health check: `GET /api/health`
+- Sign in: `POST /api/auth/login`
+- Current account: `GET /api/auth/me`
+- Workspace projects: `GET /api/projects`
+- Creator's own profile: `GET /api/creators/me`
+
+Enter the API origin in the workspace connection panel. The access token is held in JavaScript memory only and is cleared on page refresh or sign-out; it is not written to browser storage. The API origin is kept in sessionStorage for convenience. Configure `CORS_ORIGIN` on the API to include the exact deployed workspace origin. A live connection requires the API and PostgreSQL to be deployed and configured first.
