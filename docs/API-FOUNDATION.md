@@ -7,7 +7,8 @@ This folder is the first backend scaffold. It is source code, not a deployed API
 - PostgreSQL data model using Prisma
 - Password hashing with bcrypt
 - Short-lived JWT access tokens
-- Registration creates a client user and a workspace
+- Registration creates a client or creator user and a workspace
+- Creator profiles with explicit public-directory opt-in
 - Login and current-user endpoint
 - Public lead intake with explicit consent validation
 - Organization-scoped project listing, creation and updates
@@ -25,7 +26,7 @@ This folder is the first backend scaffold. It is source code, not a deployed API
 
 ## API routes
 - `GET /api/health`
-- `POST /api/auth/register` — name, email, phone?, organizationName, password (minimum 12 chars)
+- `POST /api/auth/register` — name, email, phone?, organizationName, password (minimum 12 chars), accountType? (`CLIENT` or `CREATOR`; defaults to `CLIENT`)
 - `POST /api/auth/login` — email, password
 - `GET /api/auth/me` — Bearer access token
 - `POST /api/leads` — name, phone, email?, brand?, service?, message?, consent:true
@@ -33,10 +34,13 @@ This folder is the first backend scaffold. It is source code, not a deployed API
 - `GET /api/projects` — authenticated members; returns projects in their organization only
 - `POST /api/projects` — ADMIN, STAFF or CLIENT; creates a project in the authenticated organization
 - `PATCH /api/projects/:projectId` — ADMIN or STAFF; updates only a project in the authenticated organization
+- `GET /api/creators/public` — public directory; returns only profiles with `isPublic=true` (optional `?city=` filter)
+- `GET /api/creators/me` — CREATOR token; returns the current creator profile
+- `PUT /api/creators/me` — CREATOR token; creates or updates the current creator profile
 
 ## Important security work before production
 This is a starter scaffold and has not been security-audited or deployed. Before real customers:
-- Add email verification, password reset, refresh-token rotation/revocation and MFA for privileged accounts.
+- Add email verification, password reset, refresh-token rotation/revocation and MFA for privileged accounts. Creator profiles are private by default; creators must explicitly enable `isPublic` before directory listing.
 - Implement organization membership selection for users in multiple workspaces and re-check active membership/role server-side on every request. Project and lead reads/updates are organization-scoped in this foundation; public enquiries still need a deliberate assignment/triage workflow. Never trust a role or organization ID supplied by the browser.
 - Add CAPTCHA/bot protection and abuse monitoring to public lead intake.
 - Add audit events, structured logging with PII redaction, monitoring, tested backups and restore drills.
