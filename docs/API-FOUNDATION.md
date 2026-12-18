@@ -1,0 +1,46 @@
+# HookLab API Foundation
+
+This folder is the first backend scaffold. It is source code, not a deployed API.
+
+## Included
+- Express + TypeScript API
+- PostgreSQL data model using Prisma
+- Password hashing with bcrypt
+- Short-lived JWT access tokens
+- Registration creates a client user and a workspace
+- Login and current-user endpoint
+- Public lead intake with explicit consent validation
+- Admin/staff-only lead listing
+- Helmet, CORS allowlist, JSON body limit and basic rate limiting
+
+## Local setup
+1. Install Node.js 20 or newer and PostgreSQL.
+2. Copy `.env.example` to `.env`.
+3. Set a real PostgreSQL `DATABASE_URL`, and generate a random `JWT_SECRET` with at least 32 characters.
+4. Run `npm install`.
+5. Run `npm run db:generate` then `npm run db:push`.
+6. Run `npm run dev`.
+7. Check `GET http://localhost:4000/api/health`.
+
+## API routes
+- `GET /api/health`
+- `POST /api/auth/register` — name, email, phone?, organizationName, password (minimum 12 chars)
+- `POST /api/auth/login` — email, password
+- `GET /api/auth/me` — Bearer access token
+- `POST /api/leads` — name, phone, email?, brand?, service?, message?, consent:true
+- `GET /api/leads` — ADMIN or STAFF token only
+
+## Important security work before production
+This is a starter scaffold and has not been security-audited or deployed. Before real customers:
+- Add email verification, password reset, refresh-token rotation/revocation and MFA for privileged accounts.
+- Implement organization membership selection and server-side tenant-scoped project/asset queries. Never trust a role or organization ID supplied by the browser.
+- Add CAPTCHA/bot protection and abuse monitoring to public lead intake.
+- Add audit events, structured logging with PII redaction, monitoring, tested backups and restore drills.
+- Add secure private object storage and signed download/upload URLs.
+- Add CSRF-safe session strategy if browser cookies are introduced; keep access tokens out of persistent browser storage where possible.
+- Add automated unit, integration, authorization and dependency/security tests.
+- Set production CORS origins, HTTPS, secret manager and database network restrictions.
+- Add privacy notice, data retention/deletion/export and support process.
+
+## Deployment note
+GitHub Pages only hosts static files. It cannot run this Node API or PostgreSQL. Deploy the API and database to a separate trusted hosting provider, configure environment secrets there, then point the frontend API base URL to that deployment. Do not commit real credentials or paste them into chat.
