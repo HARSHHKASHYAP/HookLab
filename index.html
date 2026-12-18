@@ -50,6 +50,7 @@ const stage=document.getElementById('stage');const phones=[...document.querySele
 if(matchMedia('(pointer:fine)').matches){stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;phones.forEach((p,i)=>{const d=(i-1)*10;p.style.transform='rotateY('+(x*18+d)+'deg) rotateX('+(-y*13)+'deg) translateZ('+(i===1?160:i===0?80:20)+'px)'})});stage.addEventListener('pointerleave',()=>phones.forEach((p,i)=>p.style.transform=''))}
 window.addEventListener('scroll',()=>{const s=window.scrollY;phones.forEach((p,i)=>{p.style.translate='0 '+(s*.025*(i-1))+'px'})},{passive:true});
 const API_BASE=()=>localStorage.getItem('hooklab_api_base')||'https://hooklab-api.onrender.com';
+loadPublicCreators();
 async function submitLead(form,creator=false){
  const note=form.querySelector('.form-note');const button=form.querySelector('button[type="submit"]');
  const api=API_BASE().replace(/\/+$/,'');
