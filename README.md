@@ -16,12 +16,12 @@ HookLab is being built as a creative operations platform for businesses and crea
 |---|---|
 | Public marketing website | Published as a static GitHub Pages site |
 | WhatsApp enquiry handoff | Front-end handoff; user confirms and sends in WhatsApp |
-| Client / creator / admin workspace | Front-end preview with illustrative sample data |
+| Client / creator / admin workspace | Dashboard UI with API sign-in integration; sample preview remains available |
 | API authentication scaffold | Source code added; not deployed or audited |
 | PostgreSQL schema | Prisma schema added; database not provisioned |\n| Private file storage | Not implemented |
 | Payments and social publishing | Not implemented |
 
-**Important:** The workspace preview is not a production application. It has no real accounts, database, uploads, payments, messaging or publishing. Do not enter private customer information. Do not treat sample projects, counts or campaign items as real client results.
+**Important:** The workspace now includes an API client (`app/api.js`) for `/api/health`, `/api/auth/login`, `/api/auth/me`, `/api/projects` and `/api/creators/me`. It keeps the access token in memory only. Until the API and database are deployed and security-reviewed, this is still a preview; live sign-in will not work against a production service yet. Uploads, payments, messaging and social publishing are not connected. Do not enter private customer information. Do not treat sample projects, counts or campaign items as real client results.
 
 ## Planned next engineering stage
 
