@@ -45,15 +45,17 @@ leadsRouter.patch("/:leadId", requireAuth, requireRoles(Role.ADMIN, Role.STAFF),
   try {
     const parsed = leadStatusSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid enquiry status" });
+    const leadId = Array.isArray(req.params.leadId) ? req.params.leadId[0] : req.params.leadId;
+    if (!leadId) return res.status(400).json({ error: "Invalid enquiry ID" });
     const scope = req.auth!.role === Role.ADMIN
       ? { OR: [{ organizationId: req.auth!.organizationId }, { organizationId: null }] }
       : { organizationId: req.auth!.organizationId };
     const updated = await prisma.lead.updateMany({
-      where: { id: req.params.leadId, ...scope },
+      where: { id: leadId, ...scope },
       data: { status: parsed.data.status }
     });
     if (!updated.count) return res.status(404).json({ error: "Enquiry not found" });
-    const lead = await prisma.lead.findFirst({ where: { id: req.params.leadId, ...scope } });
+    const lead = await prisma.lead.findFirst({ where: { id: leadId, ...scope } });
     return res.json({ lead });
   } catch (error) { return next(error); }
 });
