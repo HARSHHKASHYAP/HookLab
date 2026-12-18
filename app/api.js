@@ -121,7 +121,9 @@
     $("apiConnect").addEventListener("click", connect);
     $("apiLogout").addEventListener("click", disconnect);
     document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => {
-      if (button.dataset.page === "projects" && token) loadProjects().catch(e => setStatus(e.message));
+      if (button.dataset.page === "projects" && token) {
+        (identity?.role === "CREATOR" ? loadCreator() : loadProjects()).catch(e => setStatus(e.message));
+      }
     }));
     document.querySelectorAll("[data-role]").forEach(button => button.addEventListener("click", () => {
       if (token) refreshLiveData();
