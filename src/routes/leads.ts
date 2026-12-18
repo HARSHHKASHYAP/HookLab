@@ -30,9 +30,9 @@ leadsRouter.post("/", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-leadsRouter.get("/", requireAuth, requireRoles(Role.ADMIN, Role.STAFF), async (_req, res, next) => {
+leadsRouter.get("/", requireAuth, requireRoles(Role.ADMIN, Role.STAFF), async (req, res, next) => {
   try {
-    const leads = await prisma.lead.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
+    const leads = await prisma.lead.findMany({ where: { organizationId: req.auth!.organizationId }, orderBy: { createdAt: "desc" }, take: 100 });
     return res.json({ leads });
   } catch (error) { next(error); }
 });
