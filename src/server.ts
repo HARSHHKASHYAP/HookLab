@@ -33,6 +33,14 @@ app.use("/api/auth", authLimiter);
 app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standardHeaders: "draft-7", legacyHeaders: false }));
 
 app.get("/api/health", (_req, res) => res.json({ status: "ok", service: "hooklab-api", timestamp: new Date().toISOString() }));
+app.get("/api/health/ready", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return res.json({ status: "ready", service: "hooklab-api" });
+  } catch {
+    return res.status(503).json({ status: "not_ready", service: "hooklab-api" });
+  }
+});
 app.use("/api/auth", authRouter);
 app.use("/api/leads", leadsRouter);
 app.use("/api/projects", projectsRouter);
