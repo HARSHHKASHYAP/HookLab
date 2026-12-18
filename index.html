@@ -51,7 +51,7 @@ if(matchMedia('(pointer:fine)').matches){stage.addEventListener('pointermove',e=
 window.addEventListener('scroll',()=>{const s=window.scrollY;phones.forEach((p,i)=>{p.style.translate='0 '+(s*.025*(i-1))+'px'})},{passive:true});
 const API_BASE=()=>localStorage.getItem('hooklab_api_base')||'https://hooklab-api.onrender.com';
 loadPublicCreators();
-loadPublicCreators();
+
 async function submitLead(form,creator=false){
  const note=form.querySelector('.form-note');const button=form.querySelector('button[type="submit"]');
  const api=API_BASE().replace(/\/+$/,'');
