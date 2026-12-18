@@ -32,9 +32,18 @@ document.getElementById('year').textContent=new Date().getFullYear();
 const stage=document.getElementById('stage');const phones=[...document.querySelectorAll('.phone')];
 if(matchMedia('(pointer:fine)').matches){stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;phones.forEach((p,i)=>{const d=(i-1)*10;p.style.transform='rotateY('+(x*18+d)+'deg) rotateX('+(-y*13)+'deg) translateZ('+(i===1?160:i===0?80:20)+'px)'})});stage.addEventListener('pointerleave',()=>phones.forEach((p,i)=>p.style.transform=''))}
 window.addEventListener('scroll',()=>{const s=window.scrollY;phones.forEach((p,i)=>{p.style.translate='0 '+(s*.025*(i-1))+'px'})},{passive:true});
-const WHATSAPP_NUMBER='918840472704';
-function sendWhatsApp(message){window.open('https://wa.me/'+WHATSAPP_NUMBER+'?text='+encodeURIComponent(message),'_blank','noopener')}
-document.getElementById('contactForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget);const body=['Hello HookLab! I want to discuss a project.','Name: '+f.get('name'),'WhatsApp: '+f.get('phone'),'Brand: '+(f.get('brand')||'Not provided'),'Service: '+(f.get('service')||'Not selected'),'Message: '+(f.get('message')||'Not provided')].join('\n');sendWhatsApp(body)});
-document.getElementById('creatorForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget);const body=['Hello HookLab! I want to apply as a UGC creator.','Name: '+f.get('name'),'WhatsApp: '+f.get('phone'),'Portfolio / Instagram: '+(f.get('instagram')||'Not provided'),'Category: '+f.get('category'),'About: '+(f.get('about')||'Not provided')].join('\n');sendWhatsApp(body)});
+const API_BASE=()=>localStorage.getItem('hooklab_api_base')||'';
+async function submitLead(form,creator=false){
+ const note=form.querySelector('.form-note');const button=form.querySelector('button[type="submit"]');
+ const api=API_BASE().replace(/\\/+$/,'');
+ if(!api){note.textContent='Please open the HookLab workspace first and save your Render API URL, then return here to submit.';note.style.color='#f4d18a';return;}
+ const f=new FormData(form);
+ const payload={name:f.get('name'),phone:f.get('phone'),email:f.get('email')||'',brand:creator?'Creator application':(f.get('brand')||''),service:creator?'Creator application':(f.get('service')||''),message:creator?['Portfolio: '+(f.get('instagram')||'Not provided'),'Category: '+f.get('category'),'About: '+(f.get('about')||'Not provided')].join('\\n'):(f.get('message')||''),consent:true};
+ try{button.disabled=true;note.textContent='Sending securely to HookLab…';const r=await fetch(api+'/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||'Could not submit enquiry');form.reset();note.textContent='Thank you! Your details were saved to HookLab. Our team will contact you.';note.style.color='#8de8d9';}
+ catch(e){note.textContent=e.message;note.style.color='#f4d18a';}
+ finally{button.disabled=false;}
+}
+document.getElementById('contactForm').addEventListener('submit',e=>{e.preventDefault();submitLead(e.currentTarget,false)});
+document.getElementById('creatorForm').addEventListener('submit',e=>{e.preventDefault();submitLead(e.currentTarget,true)});
 </script>
 </body></html>
