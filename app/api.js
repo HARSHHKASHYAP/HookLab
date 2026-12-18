@@ -1,134 +1,27 @@
 (() => {
-  "use strict";
-  let token = "";
-  let identity = null;
-  let apiBase = sessionStorage.getItem("hooklab_api_base") || "";
-  const $ = (id) => document.getElementById(id);
-  const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const setStatus = (message, good = false) => {
-    const node = $("apiStatus");
-    if (node) { node.textContent = message; node.style.color = good ? "#8be9d8" : "#f4d18a"; }
-  };
-  const base = () => {
-    const value = $("apiBase").value.trim().replace(/\/+$/, "");
-    if (!/^https?:\/\//i.test(value)) throw new Error("API URL must start with https:// (or http:// for local development).");
-    return value;
-  };
-  async function request(path, options = {}) {
-    const root = base();
-    const response = await fetch(root + path, {
-      ...options,
-      headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(options.headers || {}) }
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || ("Request failed (" + response.status + ")"));
-    return data;
-  }
-  function renderIdentity(data) {
-    identity = data;
-    const name = data.user?.name || "HookLab member";
-    const role = String(data.role || "").toUpperCase();
-    $("apiIdentity").textContent = name + (role ? " · " + role : "");
-    setStatus("Connected to HookLab API", true);
-    $("apiEmail").hidden = true;
-    $("apiPassword").hidden = true;
-    $("apiConnect").hidden = true;
-    $("apiLogout").hidden = false;
-    document.querySelector(".demo").style.borderColor = "#71e3d688";
-    document.querySelector(".demo").style.background = "#14332f";
-    $("apiIdentity").textContent = name + (role ? " · " + role : "");
-  }
-  function renderData(title, rows, emptyText) {
-    let panel = $("liveApiPanel");
-    if (!panel) {
-      panel = document.createElement("section");
-      panel.id = "liveApiPanel";
-      panel.className = "panel";
-      panel.style.marginTop = "16px";
-      $("pageContent").appendChild(panel);
-    }
-    panel.innerHTML = '<h2>' + escapeHtml(title) + '</h2>' +
-      (rows.length ? rows.join("") : '<div class="empty">' + escapeHtml(emptyText) + '</div>');
-  }
-  async function loadProjects() {
-    const data = await request("/api/projects");
-    const projects = Array.isArray(data.projects) ? data.projects : [];
-    renderData("Live projects · " + projects.length, projects.map(p =>
-      '<div class="item"><div><b>' + escapeHtml(p.name) + '</b><small>' + escapeHtml(p.description || "No description") + '</small></div><span class="pill">' + escapeHtml(p.status) + '</span></div>'
-    ), "No projects found in this workspace yet.");
-  }
-  async function loadCreator() {
-    const data = await request("/api/creators/me");
-    const p = data.profile;
-    renderData("Your live creator profile", p ? [
-      '<div class="item"><div><b>' + escapeHtml(p.bio || "Creator profile") + '</b><small>' + escapeHtml((p.skills || []).join(" · ") || "No skills added") + '</small></div><span class="pill">' + (p.isPublic ? "Public" : "Private") + '</span></div>',
-      '<div class="item"><div><b>Location</b><small>' + escapeHtml(p.city || "Not set") + '</small></div></div>',
-      '<div class="item"><div><b>Portfolio</b><small>' + escapeHtml(p.portfolioUrl || "Not set") + '</small></div></div>'
-    ] : [], "Your creator profile has not been created yet. Profile editing will be added in the next dashboard step.");
-  }
-  async function refreshLiveData() {
-    if (!token || !identity) return;
-    try {
-      if (identity.role === "CREATOR") await loadCreator();
-      else if ($("pageContent") && document.querySelector('[data-page="projects"].active')) await loadProjects();
-      else await loadProjects();
-    } catch (error) { setStatus(error.message); }
-  }
-  async function connect() {
-    try {
-      apiBase = base();
-      sessionStorage.setItem("hooklab_api_base", apiBase);
-      setStatus("Checking API...");
-      const health = await request("/api/health", { headers: {} });
-      if (health.status !== "ok") throw new Error("API health check did not return ok.");
-      const email = $("apiEmail").value.trim();
-      const password = $("apiPassword").value;
-      if (!email || !password) throw new Error("Enter your email and password to sign in.");
-      setStatus("Signing in...");
-      const result = await request("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }), headers: {} });
-      if (!result.token) throw new Error("The API did not return an access token.");
-      token = result.token;
-      const me = await request("/api/auth/me");
-      renderIdentity({ ...me, user: me.user || result.user, role: me.role || result.role });
-      $("apiPassword").value = "";
-      await refreshLiveData();
-    } catch (error) {
-      token = "";
-      identity = null;
-      setStatus(error.message || "Could not connect.");
-    }
-  }
-  function disconnect() {
-    token = "";
-    identity = null;
-    $("apiEmail").hidden = false;
-    $("apiPassword").hidden = false;
-    $("apiConnect").hidden = false;
-    $("apiLogout").hidden = true;
-    $("apiPassword").value = "";
-    $("apiIdentity").textContent = "";
-    setStatus("Signed out. No access token is stored in the browser.");
-    const banner = document.querySelector(".demo");
-    banner.style.borderColor = "";
-    banner.style.background = "";
-    banner.innerHTML = '<b>Workspace preview:</b> Sign in to load real projects and your creator profile from the HookLab API. Sample preview data remains illustrative. Do not enter real customer information until production hosting and security checks are complete.';
-    $("liveApiPanel")?.remove();
-  }
-  function mount() {
-    const banner = document.querySelector(".demo");
-    banner.innerHTML = '<b>Workspace preview:</b> Connect to a deployed HookLab API to load live workspace data. No API is deployed yet; local development is supported. <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px;margin-top:12px"><input id="apiBase" aria-label="API base URL" placeholder="https://your-api-domain.com" style="min-width:0;background:#0c1220;color:#fff;border:1px solid #ffffff30;border-radius:8px;padding:11px" /><input id="apiEmail" type="email" autocomplete="username" aria-label="Account email" placeholder="Account email" style="min-width:0;background:#0c1220;color:#fff;border:1px solid #ffffff30;border-radius:8px;padding:11px" /><input id="apiPassword" type="password" autocomplete="current-password" aria-label="Password" placeholder="Password" style="min-width:0;background:#0c1220;color:#fff;border:1px solid #ffffff30;border-radius:8px;padding:11px" /><button class="btn" id="apiConnect" type="button">Connect & sign in</button><button class="btn secondary" id="apiLogout" type="button" hidden>Sign out</button></div><small id="apiStatus" role="status" aria-live="polite" style="display:block;margin-top:9px;color:#f4d18a">Not connected · access token is memory-only and is cleared on refresh.</small><small id="apiIdentity" style="display:block;margin-top:4px"></small>';
-    $("apiBase").value = apiBase;
-    $("apiConnect").addEventListener("click", connect);
-    $("apiLogout").addEventListener("click", disconnect);
-    document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => {
-      if (button.dataset.page === "projects" && token) {
-        (identity?.role === "CREATOR" ? loadCreator() : loadProjects()).catch(e => setStatus(e.message));
-      }
-    }));
-    document.querySelectorAll("[data-role]").forEach(button => button.addEventListener("click", () => {
-      if (token) refreshLiveData();
-    }));
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
-  else mount();
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let token="",me=null,tab="overview";
+let apiBase=localStorage.getItem("hooklab_api_base")||"";
+const app=$("app");
+function status(message,good=false){const n=$("status");if(n){n.textContent=message;n.className="status"+(good?" good":"");}}
+function root(){const v=apiBase.trim().replace(/\/+$/,"");if(!/^https:\/\//i.test(v))throw Error("Enter your Render API URL starting with https://");return v;}
+async function request(path,options={}){const r=await fetch(root()+path,{...options,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Request failed ("+r.status+")");return d;}
+function authView(mode="login"){app.innerHTML=`<section class="panel auth"><h1>${mode==="register"?"Create your HookLab account":"Welcome to HookLab"}</h1><p class="muted">Connect to the live HookLab workspace. Your password is sent only to your HookLab API over HTTPS.</p><div class="field"><label>Render API URL</label><input id="apiBase" placeholder="https://your-hooklab-api.onrender.com" value="${esc(apiBase)}" autocomplete="url"></div><div class="row"><button class="btn secondary" id="checkApi">Check API</button><span id="status" class="status" role="status"></span></div><form id="authForm"><div class="field ${mode==="login"?"hidden":""}"><label>Full name</label><input name="name" minlength="2" maxlength="80" required ${mode==="login"?"disabled":""}></div><div class="field"><label>Email</label><input name="email" type="email" autocomplete="email" required></div><div class="field ${mode==="login"?"hidden":""}"><label>Phone (optional)</label><input name="phone" type="tel" ${mode==="login"?"disabled":""}></div><div class="field ${mode==="login"?"hidden":""}"><label>Workspace / business name</label><input name="organizationName" minlength="2" maxlength="120" required ${mode==="login"?"disabled":""}></div><div class="field ${mode==="login"?"hidden":""}"><label>Account type</label><select name="accountType" ${mode==="login"?"disabled":""}><option value="CLIENT">Client / Business</option><option value="CREATOR">Creator</option></select></div><div class="field"><label>Password ${mode==="register"?"(at least 12 characters)":""}</label><input name="password" type="password" minlength="${mode==="register"?12:1}" autocomplete="${mode==="register"?"new-password":"current-password"}" required></div><button class="btn" type="submit">${mode==="register"?"Create account":"Sign in"}</button></form><p class="hint">${mode==="register"?"Already have an account?":"New to HookLab?"} <a href="#" id="switchMode">${mode==="register"?"Sign in":"Create account"}</a></p><p class="hint">Admin access is assigned internally; public registration cannot create administrator accounts.</p></section>`;
+$("checkApi").onclick=async()=>{try{apiBase=$("apiBase").value.trim().replace(/\/+$/,"");localStorage.setItem("hooklab_api_base",apiBase);const r=await request("/api/health");status(r.status==="ok"?"API is reachable":"Unexpected API response",r.status==="ok");}catch(e){status(e.message)}};
+$("authForm").onsubmit=async e=>{e.preventDefault();try{apiBase=$("apiBase").value.trim().replace(/\/+$/,"");localStorage.setItem("hooklab_api_base",apiBase);status("Connecting…");const f=new FormData(e.currentTarget);const payload=Object.fromEntries(f.entries());const endpoint=mode==="register"?"/api/auth/register":"/api/auth/login";const result=await request(endpoint,{method:"POST",body:JSON.stringify(payload)});token=result.token;me=await request("/api/auth/me");$("who").textContent=me.user.name+" · "+me.role; $("logout").classList.remove("hidden");await dashboard();}catch(err){status(err.message)}};
+$("switchMode").onclick=e=>{e.preventDefault();authView(mode==="register"?"login":"register")};
+}
+function listRows(items,kind){if(!items.length)return '<p class="muted">No records yet.</p>';return items.map(x=>'<div class="item"><div><b>'+esc(x.name||x.bio||"Untitled")+'</b><div class="muted">'+esc(x.description||x.message||x.email||x.phone||"")+'</div></div><span class="pill">'+esc(x.status||x.service||x.role||"Saved")+'</span></div>').join("");}
+async function projectsView(){const d=await request("/api/projects");let html='<section class="panel"><h2>Projects · '+d.projects.length+'</h2>'+listRows(d.projects)+'</section>';if(["ADMIN","STAFF","CLIENT"].includes(me.role))html+='<section class="panel"><h2>Create a project</h2><form id="projectForm"><div class="field"><label>Project name</label><input name="name" minlength="2" maxlength="120" required></div><div class="field"><label>Description</label><textarea name="description" maxlength="2000"></textarea></div><button class="btn">Save project</button></form></section>';return html;}
+async function leadsView(){const d=await request("/api/leads");return '<section class="panel"><h2>Enquiries · '+d.leads.length+'</h2>'+listRows(d.leads.map(x=>({...x,name:x.name,description:[x.brand,x.service,x.message].filter(Boolean).join(" · ")})))+'</section>';}
+async function creatorView(){const d=await request("/api/creators/me"),p=d.profile||{};return '<section class="panel"><h2>Your creator profile</h2><form id="creatorForm"><div class="field"><label>Bio</label><textarea name="bio" maxlength="1000">'+esc(p.bio||"")+'</textarea></div><div class="field"><label>Skills (comma separated)</label><input name="skills" value="'+esc((p.skills||[]).join(", "))+'"></div><div class="field"><label>Portfolio URL</label><input name="portfolioUrl" type="url" value="'+esc(p.portfolioUrl||"")+'"></div><div class="field"><label>Instagram handle</label><input name="instagramHandle" value="'+esc(p.instagramHandle||"")+'"></div><div class="field"><label>City</label><input name="city" value="'+esc(p.city||"")+'"></div><label><input type="checkbox" name="isAvailable" '+(p.isAvailable!==false?"checked":"")+'> Available for projects</label> &nbsp; <label><input type="checkbox" name="isPublic" '+(p.isPublic?"checked":"")+'> Show in public directory</label><p><button class="btn">Save profile</button></p></form></section>';}
+async function creatorsView(){const d=await request("/api/creators/public");return '<section class="panel"><h2>Public creator network</h2>'+listRows(d.creators.map(x=>({...x,name:x.instagramHandle||x.city||"Creator",description:[x.bio,(x.skills||[]).join(", "),x.portfolioUrl].filter(Boolean).join(" · ")})))+'</section>';}
+async function dashboard(){const role=me.role;let tabs=[["overview","Overview"],["projects","Projects"]];if(role==="ADMIN"||role==="STAFF")tabs.push(["leads","Enquiries"]);if(role==="CREATOR")tabs.push(["profile","My profile"]);if(role!=="CREATOR")tabs.push(["creators","Creator network"]);app.innerHTML='<h1>Workspace</h1><p class="muted">Live HookLab account · '+esc(role)+'</p><nav class="tabs">'+tabs.map(([id,label])=>'<button data-tab="'+id+'" class="'+(tab===id?"active":"")+'">'+label+'</button>').join("")+'</nav><div id="view"><p class="status">Loading live data…</p></div>';document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;dashboard()});const view=$("view");try{if(tab==="projects")view.innerHTML=await projectsView();else if(tab==="leads")view.innerHTML=await leadsView();else if(tab==="profile")view.innerHTML=await creatorView();else if(tab==="creators")view.innerHTML=await creatorsView();else{const p=await request("/api/projects");view.innerHTML='<div class="grid"><section class="panel"><h2>Projects</h2><strong>'+p.projects.length+'</strong><p class="muted">Saved in your workspace</p></section><section class="panel"><h2>Account</h2><strong>'+esc(me.user.name)+'</strong><p class="muted">'+esc(me.user.email)+'</p></section></div>'+listRows(p.projects);}}catch(e){view.innerHTML='<p class="status">'+esc(e.message)+'</p>';}
+const pf=$("projectForm");if(pf)pf.onsubmit=async e=>{e.preventDefault();try{const data=Object.fromEntries(new FormData(pf).entries());await request("/api/projects",{method:"POST",body:JSON.stringify(data)});tab="projects";await dashboard();}catch(err){alert(err.message)}};
+const cf=$("creatorForm");if(cf)cf.onsubmit=async e=>{e.preventDefault();try{const f=new FormData(cf);const payload={bio:f.get("bio")||null,skills:(f.get("skills")||"").split(",").map(s=>s.trim()).filter(Boolean),portfolioUrl:f.get("portfolioUrl")||null,instagramHandle:f.get("instagramHandle")||null,city:f.get("city")||null,isAvailable:f.has("isAvailable"),isPublic:f.has("isPublic")};await request("/api/creators/me",{method:"PUT",body:JSON.stringify(payload)});status("Profile saved",true);await dashboard();}catch(err){alert(err.message)}};
+}
+$("logout").onclick=()=>{token="";me=null;tab="overview";$("who").textContent="";$("logout").classList.add("hidden");authView("login")};
+authView("login");
 })();
