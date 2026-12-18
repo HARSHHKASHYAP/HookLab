@@ -10,6 +10,9 @@ import { creatorsRouter } from "./routes/creators";
 import { prisma } from "./lib/prisma";
 
 const app = express();
+// Render runs the service behind one trusted reverse proxy. This lets Express
+// rate limiting use the forwarded client IP without trusting arbitrary proxies.
+app.set("trust proxy", 1);
 const port = Number(process.env.PORT || 4000);
 const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173").split(",").map(v => v.trim());
 
