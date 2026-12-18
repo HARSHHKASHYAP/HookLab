@@ -20,10 +20,10 @@ HookLab is a creative-services and creator-operations platform being launched in
 | Database | PostgreSQL via Prisma |
 | Authentication | Email/password, bcrypt password hashes, signed 2-hour JWTs |
 | Workspace | Client, Creator, Staff and Admin role-aware UI |
-| Projects | Organization-scoped list and create; Staff/Admin update endpoint |
-| Creator profiles | Creator self-service profile and opt-in public directory |
-| Enquiries | Public website form writes consented leads to the API |
-| Admin enquiries | Admin/Staff-only API route; unassigned public enquiries visible to Admin |
+| Projects | Organization-scoped project list and creation; Staff/Admin update endpoint |
+| Creator profiles | Creator self-service profile, completeness guidance, and opt-in public directory with live website directory |
+| Enquiries | Public website forms and signed-in client briefs write consented leads to the API; clients can track their own briefs |
+| Admin enquiries | Admin/Staff manage enquiries, update status and assign published creators; creators see only their assigned briefs and can update progress |
 | Payments, social publishing, file uploads, AI tools | Not implemented yet |
 
 ## Launch-critical setup
@@ -32,6 +32,7 @@ HookLab is a creative-services and creator-operations platform being launched in
 2. Verify `/api/health/ready` returns `{"status":"ready","service":"hooklab-api"}`.
 3. Open the workspace, save the API URL `https://hooklab-api.onrender.com`, and sign in.
 4. Promote the verified owner membership to `ADMIN` using the controlled SQL procedure in [Admin setup](docs/ADMIN-SETUP.md). Public signups must never be able to choose Admin.
+5. Creator assignment uses the additive migration `20261219200000_creator_assignments`; Render applies it during deploy through `prisma migrate deploy`. Verify the API deployment and `/api/health/ready` before testing client briefs or creator assignments.
 5. Complete the smoke tests in [Launch checklist](docs/LAUNCH-CHECKLIST.md).
 
 ## Free-tier limitations and important warnings
