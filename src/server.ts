@@ -18,6 +18,16 @@ app.use(cors({ origin: (origin, callback) => {
   return callback(new Error("Origin is not allowed by CORS"));
 } }));
 app.use(express.json({ limit: "32kb" }));
+
+// A tighter limit on authentication endpoints reduces password-guessing and signup abuse.
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many authentication attempts. Please try again later." }
+});
+app.use("/api/auth", authLimiter);
 app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standardHeaders: "draft-7", legacyHeaders: false }));
 
 app.get("/api/health", (_req, res) => res.json({ status: "ok", service: "hooklab-api", timestamp: new Date().toISOString() }));
