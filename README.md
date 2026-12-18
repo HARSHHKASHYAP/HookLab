@@ -23,6 +23,10 @@ HookLab is being built as a creative operations platform for businesses and crea
 
 **Important:** The workspace now includes an API client (`app/api.js`) for `/api/health`, `/api/auth/login`, `/api/auth/me`, `/api/projects` and `/api/creators/me`. It keeps the access token in memory only. Until the API and database are deployed and security-reviewed, this is still a preview; live sign-in will not work against a production service yet. Uploads, payments, messaging and social publishing are not connected. Do not enter private customer information. Do not treat sample projects, counts or campaign items as real client results.
 
+## Docker deployment foundation
+
+A root `Dockerfile`, PostgreSQL initial migration, Prisma migration command and database readiness endpoint are now included. See [docs/API-FOUNDATION.md](docs/API-FOUNDATION.md) for required environment variables and deployment steps. The API and database are not hosted yet; provisioning a provider and database is a separate step.
+
 ## Planned next engineering stage
 
 Build the secure backend (API, PostgreSQL, authentication, server-side role and tenant authorization, private asset storage, audit logs, backups and monitoring), then connect the portal UI to it. Deploying a production backend requires choosing and configuring hosting, database and storage services. Secrets must stay server-side and must never be committed to this repository.
