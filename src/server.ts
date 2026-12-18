@@ -5,6 +5,7 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { authRouter } from "./routes/auth";
 import { leadsRouter } from "./routes/leads";
+import { projectsRouter } from "./routes/projects";
 import { prisma } from "./lib/prisma";
 
 const app = express();
@@ -33,6 +34,7 @@ app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standardHeaders: "draf
 app.get("/api/health", (_req, res) => res.json({ status: "ok", service: "hooklab-api", timestamp: new Date().toISOString() }));
 app.use("/api/auth", authRouter);
 app.use("/api/leads", leadsRouter);
+app.use("/api/projects", projectsRouter);
 
 app.use((_req, res) => res.status(404).json({ error: "Route not found" }));
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
