@@ -30,11 +30,12 @@
     const role = String(data.role || "").toUpperCase();
     $("apiIdentity").textContent = name + (role ? " · " + role : "");
     setStatus("Connected to HookLab API", true);
-    $("apiLogin").hidden = true;
+    $("apiEmail").hidden = true;
+    $("apiPassword").hidden = true;
+    $("apiConnect").hidden = true;
     $("apiLogout").hidden = false;
     document.querySelector(".demo").style.borderColor = "#71e3d688";
     document.querySelector(".demo").style.background = "#14332f";
-    document.querySelector(".demo").innerHTML = '<b>Live API connection:</b> Signed in as <span id="apiIdentity"></span>. The access token stays in memory and is cleared on refresh or logout.';
     $("apiIdentity").textContent = name + (role ? " · " + role : "");
   }
   function renderData(title, rows, emptyText) {
@@ -100,7 +101,9 @@
   function disconnect() {
     token = "";
     identity = null;
-    $("apiLogin").hidden = false;
+    $("apiEmail").hidden = false;
+    $("apiPassword").hidden = false;
+    $("apiConnect").hidden = false;
     $("apiLogout").hidden = true;
     $("apiPassword").value = "";
     $("apiIdentity").textContent = "";
