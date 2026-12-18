@@ -10,7 +10,8 @@ This folder is the first backend scaffold. It is source code, not a deployed API
 - Registration creates a client user and a workspace
 - Login and current-user endpoint
 - Public lead intake with explicit consent validation
-- Admin/staff-only lead listing
+- Organization-scoped project listing, creation and updates
+- Organization-scoped admin/staff lead listing
 - Helmet, CORS allowlist, JSON body limit and basic rate limiting
 
 ## Local setup
@@ -28,12 +29,15 @@ This folder is the first backend scaffold. It is source code, not a deployed API
 - `POST /api/auth/login` — email, password
 - `GET /api/auth/me` — Bearer access token
 - `POST /api/leads` — name, phone, email?, brand?, service?, message?, consent:true
-- `GET /api/leads` — ADMIN or STAFF token only
+- `GET /api/leads` — ADMIN or STAFF token only; results are restricted to the token organization (public enquiries are currently unassigned)
+- `GET /api/projects` — authenticated members; returns projects in their organization only
+- `POST /api/projects` — ADMIN, STAFF or CLIENT; creates a project in the authenticated organization
+- `PATCH /api/projects/:projectId` — ADMIN or STAFF; updates only a project in the authenticated organization
 
 ## Important security work before production
 This is a starter scaffold and has not been security-audited or deployed. Before real customers:
 - Add email verification, password reset, refresh-token rotation/revocation and MFA for privileged accounts.
-- Implement organization membership selection and server-side tenant-scoped project/asset queries. Never trust a role or organization ID supplied by the browser.
+- Implement organization membership selection for users in multiple workspaces and re-check active membership/role server-side on every request. Project and lead reads/updates are organization-scoped in this foundation; public enquiries still need a deliberate assignment/triage workflow. Never trust a role or organization ID supplied by the browser.
 - Add CAPTCHA/bot protection and abuse monitoring to public lead intake.
 - Add audit events, structured logging with PII redaction, monitoring, tested backups and restore drills.
 - Add secure private object storage and signed download/upload URLs.
