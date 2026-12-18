@@ -1,0 +1,52 @@
+import { Router } from "express";
+import { Role } from "@prisma/client";
+import { z } from "zod";
+import { prisma } from "../lib/prisma";
+import { requireAuth, requireRoles } from "../middleware/auth";
+
+export const creatorsRouter = Router();
+
+const profileSchema = z.object({
+  bio: z.string().trim().max(1000).nullable().optional(),
+  skills: z.array(z.string().trim().min(1).max(40)).max(15).optional(),
+  portfolioUrl: z.string().url().max(500).nullable().optional(),
+  instagramHandle: z.string().trim().max(50).regex(/^@?[a-zA-Z0-9._]*$/).nullable().optional(),
+  city: z.string().trim().max(100).nullable().optional(),
+  isAvailable: z.boolean().optional(),
+  isPublic: z.boolean().optional()
+}).refine(data => Object.keys(data).length > 0, { message: "Provide at least one profile field" });
+
+creatorsRouter.get("/public", async (req, res, next) => {
+  try {
+    const city = typeof req.query.city === "string" ? req.query.city.trim().slice(0, 100) : undefined;
+    const creators = await prisma.creatorProfile.findMany({
+      where: { isPublic: true, ...(city ? { city: { equals: city, mode: "insensitive" as const } } : {}) },
+      orderBy: { updatedAt: "desc" },
+      take: 50,
+      select: { id: true, bio: true, skills: true, portfolioUrl: true, instagramHandle: true, city: true, isAvailable: true }
+    });
+    return res.json({ creators });
+  } catch (error) { return next(error); }
+});
+
+creatorsRouter.use(requireAuth, requireRoles(Role.CREATOR));
+
+creatorsRouter.get("/me", async (req, res, next) => {
+  try {
+    const profile = await prisma.creatorProfile.findUnique({ where: { userId: req.auth!.userId } });
+    return res.json({ profile });
+  } catch (error) { return next(error); }
+});
+
+creatorsRouter.put("/me", async (req, res, next) => {
+  try {
+    const parsed = profileSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid creator profile", details: parsed.error.flatten() });
+    const profile = await prisma.creatorProfile.upsert({
+      where: { userId: req.auth!.userId },
+      create: { userId: req.auth!.userId, ...parsed.data },
+      update: parsed.data
+    });
+    return res.json({ profile });
+  } catch (error) { return next(error); }
+});
