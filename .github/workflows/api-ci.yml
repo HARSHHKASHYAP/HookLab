@@ -19,6 +19,8 @@ on:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://hooklab:ci-placeholder@localhost:5432/hooklab_ci
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
