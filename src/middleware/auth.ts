@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { Role } from "@prisma/client";
+import { prisma } from "../lib/prisma";
 
 export type AuthUser = { userId: string; role: Role; organizationId: string };
 const validRoles = new Set<string>(Object.values(Role));
@@ -11,7 +12,7 @@ declare global {
   }
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction) {
+export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const header = req.headers.authorization;
   const token = header?.startsWith("Bearer ") ? header.slice(7).trim() : null;
   if (!token) return res.status(401).json({ error: "Authentication required" });
@@ -32,14 +33,27 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
       return res.status(401).json({ error: "Invalid session" });
     }
 
+    // Re-check account and membership on every request so disabled users or removed
+    // workspace memberships cannot continue using an otherwise-valid JWT.
+    const membership = await prisma.membership.findUnique({
+      where: { userId_organizationId: { userId: decoded.userId, organizationId: decoded.organizationId } },
+      select: { role: true, user: { select: { isActive: true } } }
+    });
+    if (!membership || !membership.user.isActive || membership.role !== decoded.role) {
+      return res.status(401).json({ error: "Session is no longer active" });
+    }
+
     req.auth = {
       userId: decoded.userId,
       organizationId: decoded.organizationId,
-      role: decoded.role as Role
+      role: membership.role
     };
     return next();
-  } catch {
-    return res.status(401).json({ error: "Invalid or expired session" });
+  } catch (error) {
+    if (error instanceof jwt.JsonWebTokenError || error instanceof jwt.TokenExpiredError) {
+      return res.status(401).json({ error: "Invalid or expired session" });
+    }
+    return next(error);
   }
 }
 
