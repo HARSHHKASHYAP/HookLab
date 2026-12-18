@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { Role } from "@prisma/client";
+import { LeadStatus, Role } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { requireAuth, requireRoles } from "../middleware/auth";
 
@@ -38,4 +38,22 @@ leadsRouter.get("/", requireAuth, requireRoles(Role.ADMIN, Role.STAFF), async (r
     const leads = await prisma.lead.findMany({ where: scope, orderBy: { createdAt: "desc" }, take: 100 });
     return res.json({ leads });
   } catch (error) { next(error); }
+});
+
+const leadStatusSchema = z.object({ status: z.nativeEnum(LeadStatus) });
+leadsRouter.patch("/:leadId", requireAuth, requireRoles(Role.ADMIN, Role.STAFF), async (req, res, next) => {
+  try {
+    const parsed = leadStatusSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid enquiry status" });
+    const scope = req.auth!.role === Role.ADMIN
+      ? { OR: [{ organizationId: req.auth!.organizationId }, { organizationId: null }] }
+      : { organizationId: req.auth!.organizationId };
+    const updated = await prisma.lead.updateMany({
+      where: { id: req.params.leadId, ...scope },
+      data: { status: parsed.data.status }
+    });
+    if (!updated.count) return res.status(404).json({ error: "Enquiry not found" });
+    const lead = await prisma.lead.findFirst({ where: { id: req.params.leadId, ...scope } });
+    return res.json({ lead });
+  } catch (error) { return next(error); }
 });
