@@ -20,13 +20,20 @@ After the owner has registered with the intended email, a trusted database owner
 
 - [ ] Client can sign in and see their workspace.
 - [ ] Client can create a project and see it after refresh/re-login.
+- [ ] Client can submit a project brief from My enquiries and see only their own submitted briefs.
+- [ ] Client brief requires consent and a valid contact phone.
 - [ ] Client cannot access Admin/Staff enquiries.
 - [ ] Creator account can save its profile.
 - [ ] Creator can opt in to the public directory; verify it appears publicly.
 - [ ] Creator can opt out; verify it no longer appears publicly.
+- [ ] Admin can assign a client brief to a published creator.
+- [ ] Assigned creator sees the brief in Assigned enquiries, but other creators do not.
+- [ ] Creator can update their assigned enquiry status; Admin can see the change.
+- [ ] Public website Creator Network shows published creator profiles and portfolio links.
 - [ ] Public contact form stores a test enquiry with consent.
 - [ ] Public creator application stores a test enquiry with consent.
 - [ ] Admin can see unassigned public enquiries; Client cannot.
+- [ ] Admin can assign and unassign creators without changing lead ownership or exposing another organization’s records.
 - [ ] Invalid login, missing fields and unauthorised requests fail safely.
 - [ ] Test records are clearly identified and removed where appropriate before public promotion.
 
