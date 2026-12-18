@@ -49,7 +49,13 @@ authRouter.post("/register", async (req, res, next) => {
       organization: { id: result.organization.id, name: result.organization.name },
       expiresIn: 7200
     });
-  } catch (error) { next(error); }
+  } catch (error) {
+    // The unique email constraint is the final guard against simultaneous registrations.
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      return res.status(409).json({ error: "An account with this email already exists" });
+    }
+    return next(error);
+  }
 });
 
 authRouter.post("/login", async (req, res, next) => {
