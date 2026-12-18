@@ -38,6 +38,7 @@ model User {
   passwordHash String
   isActive     Boolean      @default(true)
   memberships Membership[]
+  creatorProfile CreatorProfile?
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 }
@@ -95,4 +96,23 @@ model Project {
   updatedAt      DateTime      @updatedAt
 
   @@index([organizationId, status])
+}
+
+
+model CreatorProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio             String?  @db.VarChar(1000)
+  skills          String[] @default([])
+  portfolioUrl    String?
+  instagramHandle String?
+  city            String?
+  isAvailable     Boolean  @default(true)
+  isPublic        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([isPublic, isAvailable])
+  @@index([city])
 }
