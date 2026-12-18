@@ -33,6 +33,7 @@ leadsRouter.post("/", async (req, res, next) => {
 // Signed-in clients can submit a brief that stays linked to their account and workspace.
 const clientBriefSchema = z.object({
   brand: z.string().trim().max(120).optional(),
+  phone: z.string().trim().min(7).max(30).optional(),
   service: z.string().trim().min(2).max(120),
   message: z.string().trim().min(10).max(2000),
   consent: z.literal(true)
@@ -42,10 +43,11 @@ leadsRouter.post("/client", requireAuth, requireRoles(Role.CLIENT, Role.ADMIN, R
     const parsed = clientBriefSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Please complete the brief and consent", details: parsed.error.flatten() });
     const user = await prisma.user.findUnique({ where: { id: req.auth!.userId }, select: { name: true, email: true, phone: true } });
-    if (!user || !user.phone) return res.status(400).json({ error: "Add a phone number to your account before sending a brief" });
+    const phone = parsed.data.phone || user?.phone;
+    if (!user || !phone) return res.status(400).json({ error: "Enter a valid phone number to send your brief" });
     const lead = await prisma.lead.create({
       data: {
-        name: user.name, email: user.email, phone: user.phone,
+        name: user.name, email: user.email, phone,
         brand: parsed.data.brand || null, service: parsed.data.service,
         message: parsed.data.message, consentAt: new Date(),
         organizationId: req.auth!.organizationId, createdByUserId: req.auth!.userId
