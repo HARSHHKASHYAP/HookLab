@@ -23,7 +23,7 @@ creatorsRouter.get("/public", async (req, res, next) => {
       where: { isPublic: true, ...(city ? { city: { equals: city, mode: "insensitive" as const } } : {}) },
       orderBy: { updatedAt: "desc" },
       take: 50,
-      select: { id: true, bio: true, skills: true, portfolioUrl: true, instagramHandle: true, city: true, isAvailable: true }
+      select: { id: true, bio: true, skills: true, portfolioUrl: true, instagramHandle: true, city: true, isAvailable: true, user: { select: { name: true } } }
     });
     return res.json({ creators });
   } catch (error) { return next(error); }
