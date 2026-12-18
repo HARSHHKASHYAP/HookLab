@@ -16,7 +16,7 @@ const leadSchema = z.object({
   consent: z.literal(true)
 });
 
-// Public intake endpoint. Rate limited globally; production should add CAPTCHA and abuse monitoring.
+// Public website intake. Leads are unassigned until reviewed by an administrator.
 leadsRouter.post("/", async (req, res, next) => {
   try {
     const parsed = leadSchema.safeParse(req.body);
@@ -30,32 +30,116 @@ leadsRouter.post("/", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+// Signed-in clients can submit a brief that stays linked to their account and workspace.
+const clientBriefSchema = z.object({
+  brand: z.string().trim().max(120).optional(),
+  service: z.string().trim().min(2).max(120),
+  message: z.string().trim().min(10).max(2000),
+  consent: z.literal(true)
+});
+leadsRouter.post("/client", requireAuth, requireRoles(Role.CLIENT, Role.ADMIN, Role.STAFF), async (req, res, next) => {
+  try {
+    const parsed = clientBriefSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Please complete the brief and consent", details: parsed.error.flatten() });
+    const user = await prisma.user.findUnique({ where: { id: req.auth!.userId }, select: { name: true, email: true, phone: true } });
+    if (!user || !user.phone) return res.status(400).json({ error: "Add a phone number to your account before sending a brief" });
+    const lead = await prisma.lead.create({
+      data: {
+        name: user.name, email: user.email, phone: user.phone,
+        brand: parsed.data.brand || null, service: parsed.data.service,
+        message: parsed.data.message, consentAt: new Date(),
+        organizationId: req.auth!.organizationId, createdByUserId: req.auth!.userId
+      },
+      select: { id: true, status: true, createdAt: true }
+    });
+    return res.status(201).json({ message: "Brief sent to HookLab", lead });
+  } catch (error) { return next(error); }
+});
+
+// Client can track only briefs created by their own account.
+leadsRouter.get("/mine", requireAuth, requireRoles(Role.CLIENT, Role.ADMIN, Role.STAFF), async (req, res, next) => {
+  try {
+    const leads = await prisma.lead.findMany({
+      where: { createdByUserId: req.auth!.userId },
+      orderBy: { createdAt: "desc" }, take: 100,
+      include: { assignedCreator: { select: { id: true, city: true, user: { select: { name: true } } } } }
+    });
+    return res.json({ leads });
+  } catch (error) { return next(error); }
+});
+
+// Creators see only enquiries explicitly assigned to their own profile.
+leadsRouter.get("/assigned", requireAuth, requireRoles(Role.CREATOR), async (req, res, next) => {
+  try {
+    const profile = await prisma.creatorProfile.findUnique({ where: { userId: req.auth!.userId }, select: { id: true } });
+    if (!profile) return res.json({ leads: [] });
+    const leads = await prisma.lead.findMany({
+      where: { assignedCreatorId: profile.id },
+      orderBy: { createdAt: "desc" }, take: 100,
+      select: { id: true, name: true, phone: true, email: true, brand: true, service: true, message: true, status: true, createdAt: true }
+    });
+    return res.json({ leads });
+  } catch (error) { return next(error); }
+});
+
 leadsRouter.get("/", requireAuth, requireRoles(Role.ADMIN, Role.STAFF), async (req, res, next) => {
   try {
     const scope = req.auth!.role === Role.ADMIN
       ? { OR: [{ organizationId: req.auth!.organizationId }, { organizationId: null }] }
       : { organizationId: req.auth!.organizationId };
-    const leads = await prisma.lead.findMany({ where: scope, orderBy: { createdAt: "desc" }, take: 100 });
+    const leads = await prisma.lead.findMany({
+      where: scope, orderBy: { createdAt: "desc" }, take: 100,
+      include: { assignedCreator: { select: { id: true, user: { select: { name: true } } } } }
+    });
     return res.json({ leads });
-  } catch (error) { next(error); }
+  } catch (error) { return next(error); }
 });
 
-const leadStatusSchema = z.object({ status: z.nativeEnum(LeadStatus) });
+const adminUpdateSchema = z.object({
+  status: z.nativeEnum(LeadStatus).optional(),
+  assignedCreatorId: z.string().min(1).max(30).nullable().optional()
+}).refine(data => Object.keys(data).length > 0, { message: "Provide a status or creator assignment" });
+
 leadsRouter.patch("/:leadId", requireAuth, requireRoles(Role.ADMIN, Role.STAFF), async (req, res, next) => {
   try {
-    const parsed = leadStatusSchema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ error: "Invalid enquiry status" });
+    const parsed = adminUpdateSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid enquiry update" });
     const leadId = Array.isArray(req.params.leadId) ? req.params.leadId[0] : req.params.leadId;
     if (!leadId) return res.status(400).json({ error: "Invalid enquiry ID" });
     const scope = req.auth!.role === Role.ADMIN
       ? { OR: [{ organizationId: req.auth!.organizationId }, { organizationId: null }] }
       : { organizationId: req.auth!.organizationId };
+    if (parsed.data.assignedCreatorId) {
+      const creator = await prisma.creatorProfile.findFirst({
+        where: { id: parsed.data.assignedCreatorId, isPublic: true },
+        select: { id: true }
+      });
+      if (!creator) return res.status(400).json({ error: "Choose a creator with a published profile" });
+    }
     const updated = await prisma.lead.updateMany({
       where: { id: leadId, ...scope },
-      data: { status: parsed.data.status }
+      data: { status: parsed.data.status, assignedCreatorId: parsed.data.assignedCreatorId }
     });
     if (!updated.count) return res.status(404).json({ error: "Enquiry not found" });
-    const lead = await prisma.lead.findFirst({ where: { id: leadId, ...scope } });
+    const lead = await prisma.lead.findFirst({ where: { id: leadId, ...scope }, include: { assignedCreator: { select: { id: true, user: { select: { name: true } } } } } });
+    return res.json({ lead });
+  } catch (error) { return next(error); }
+});
+
+const creatorStatusSchema = z.object({ status: z.enum(["CONTACTED", "QUALIFIED", "LOST"]) });
+leadsRouter.patch("/assigned/:leadId", requireAuth, requireRoles(Role.CREATOR), async (req, res, next) => {
+  try {
+    const parsed = creatorStatusSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid assigned enquiry status" });
+    const leadId = Array.isArray(req.params.leadId) ? req.params.leadId[0] : req.params.leadId;
+    const profile = await prisma.creatorProfile.findUnique({ where: { userId: req.auth!.userId }, select: { id: true } });
+    if (!leadId || !profile) return res.status(404).json({ error: "Assigned enquiry not found" });
+    const updated = await prisma.lead.updateMany({
+      where: { id: leadId, assignedCreatorId: profile.id },
+      data: { status: parsed.data.status }
+    });
+    if (!updated.count) return res.status(404).json({ error: "Assigned enquiry not found" });
+    const lead = await prisma.lead.findUnique({ where: { id: leadId }, select: { id: true, status: true } });
     return res.json({ lead });
   } catch (error) { return next(error); }
 });
