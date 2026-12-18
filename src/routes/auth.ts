@@ -12,7 +12,8 @@ const registerSchema = z.object({
   email: z.string().trim().email().max(180).transform(v => v.toLowerCase()),
   phone: z.string().trim().max(30).optional(),
   organizationName: z.string().trim().min(2).max(120),
-  password: z.string().min(12).max(128)
+  password: z.string().min(12).max(128),
+  accountType: z.enum(["CLIENT", "CREATOR"]).default("CLIENT")
 });
 
 const loginSchema = z.object({
@@ -30,7 +31,7 @@ authRouter.post("/register", async (req, res, next) => {
   try {
     const parsed = registerSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Please check the registration details", details: parsed.error.flatten() });
-    const { name, email, phone, organizationName, password } = parsed.data;
+    const { name, email, phone, organizationName, password, accountType } = parsed.data;
     const exists = await prisma.user.findUnique({ where: { email } });
     if (exists) return res.status(409).json({ error: "An account with this email already exists" });
     const passwordHash = await bcrypt.hash(password, 12);
@@ -38,7 +39,7 @@ authRouter.post("/register", async (req, res, next) => {
       const organization = await tx.organization.create({ data: { name: organizationName } });
       const user = await tx.user.create({ data: { name, email, phone, passwordHash } });
       const membership = await tx.membership.create({
-        data: { userId: user.id, organizationId: organization.id, role: "CLIENT" }
+        data: { userId: user.id, organizationId: organization.id, role: accountType }
       });
       return { user, organization, membership };
     });
