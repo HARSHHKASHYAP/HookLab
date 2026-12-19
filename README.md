@@ -20,11 +20,11 @@ HookLab is a creative-services and creator-operations platform being launched in
 | Database | PostgreSQL via Prisma |
 | Authentication | Email/password, bcrypt password hashes, signed 2-hour JWTs |
 | Workspace | Client, Creator, Staff and Admin role-aware UI |
-| Projects | Organization-scoped project list and creation; Staff/Admin update endpoint |
+| Projects | Organization-scoped projects, milestones, assigned tasks and project conversations |
 | Creator profiles | Creator self-service profile, completeness guidance, and opt-in public directory with live website directory |
 | Enquiries | Public website forms and signed-in client briefs write consented leads to the API; clients can track their own briefs |
 | Admin enquiries | Admin/Staff manage enquiries, update status and assign published creators; creators see only their assigned briefs and can update progress |
-| Payments, social publishing, file uploads, AI tools | Not implemented yet |
+| Social Media Studio | Organization-scoped content calendar and DRAFT → IN_REVIEW → APPROVED → SCHEDULED → PUBLISHED workflow; publishing is manual until official platform OAuth integrations are added |\n| AI Studio | Local creative-starter generator for short-form scripts and captions; no external AI model/API connected |\n| Academy | Six structured learning paths; lesson hosting, learner progress and certificates are future work |\n| Business Network | Public creator directory and creator discovery; brand/agency company profiles and direct collaboration marketplace are future work |\n| Agency & Client Portal | Service enquiry intake, client briefs, project delivery, messaging, invoices and manual payment ledger |\n| Admin HQ | Analytics, users, enquiries, finance and operations views |\n| File uploads, automated social publishing, payment collection and AI video/image generation | Not implemented yet |
 
 ## Launch-critical setup
 
