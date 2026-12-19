@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
+import { PrismaClient } from "@prisma/client";
 
 const enabled = process.env.RUN_API_INTEGRATION === "true";
 
@@ -10,6 +11,7 @@ test("API integration: health, registration, login and role boundaries", { skip:
   const port = 4317 + Math.floor(Math.random() * 200);
   const base = `http://127.0.0.1:${port}`;
   const secret = "hooklab-ci-integration-secret-at-least-32-characters";
+  const db = new PrismaClient();
   const child = spawn(process.execPath, ["--import", "tsx", "src/server.ts"], {
     env: {
       ...process.env,
@@ -55,7 +57,7 @@ test("API integration: health, registration, login and role boundaries", { skip:
     assert.equal(register.status, 201);
     const registered = await register.json() as {
       token: string;
-      user: { email: string };
+      user: { id: string; email: string };
       organization: { id: string };
     };
     assert.equal(registered.user.email, email);
@@ -123,7 +125,127 @@ test("API integration: health, registration, login and role boundaries", { skip:
       headers: { authorization: `Bearer ${creator.token}` }
     });
     assert.equal(creatorAdminFinance.status, 403);
+    
+    const otherEmail = "other-client-" + suffix + "@example.test";
+    const otherRegister = await request("/api/auth/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...registerBody, email: otherEmail, organizationName: "Other Workspace" })
+    });
+    assert.equal(otherRegister.status, 201);
+    const otherClient = await otherRegister.json() as {
+      token: string;
+      user: { id: string };
+      organization: { id: string };
+    };
+
+    const creatorIdentity = await db.user.findUniqueOrThrow({
+      where: { email: creatorEmail },
+      select: { id: true }
+    });
+    const creatorProfile = await db.creatorProfile.create({
+      data: { userId: creatorIdentity.id, isPublic: false }
+    });
+
+    const ownProject = await db.project.create({
+      data: { name: "Private client A project", organizationId: registered.organization.id },
+      select: { id: true }
+    });
+    await db.lead.create({
+      data: {
+        name: "Client A brief",
+        phone: "9876543210",
+        email,
+        consentAt: new Date(),
+        createdByUserId: registered.user.id,
+        projectId: ownProject.id
+      }
+    });
+    await db.task.create({
+      data: { projectId: ownProject.id, assignedCreatorId: creatorProfile.id, title: "Creator A task" }
+    });
+    await db.invoice.create({
+      data: { invoiceNumber: "CI-A-" + suffix, projectId: ownProject.id, amountPaise: 15000 }
+    });
+    await db.projectMessage.create({
+      data: { projectId: ownProject.id, authorUserId: registered.user.id, content: "Private client A message" }
+    });
+
+    const otherProject = await db.project.create({
+      data: { name: "Private client B project", organizationId: otherClient.organization.id },
+      select: { id: true }
+    });
+    await db.lead.create({
+      data: {
+        name: "Client B brief",
+        phone: "9876543211",
+        email: otherEmail,
+        consentAt: new Date(),
+        createdByUserId: otherClient.user.id,
+        projectId: otherProject.id
+      }
+    });
+    await db.invoice.create({
+      data: { invoiceNumber: "CI-B-" + suffix, projectId: otherProject.id, amountPaise: 25000 }
+    });
+
+    const ownProjectsResponse = await request("/api/projects", {
+      headers: { authorization: "Bearer " + registered.token }
+    });
+    assert.equal(ownProjectsResponse.status, 200);
+    const ownProjects = await ownProjectsResponse.json() as { projects: Array<{ id: string }> };
+    assert.ok(ownProjects.projects.some(project => project.id === ownProject.id));
+    assert.ok(!ownProjects.projects.some(project => project.id === otherProject.id));
+
+    const otherProjectsResponse = await request("/api/projects", {
+      headers: { authorization: "Bearer " + otherClient.token }
+    });
+    const otherProjects = await otherProjectsResponse.json() as { projects: Array<{ id: string }> };
+    assert.ok(otherProjects.projects.some(project => project.id === otherProject.id));
+    assert.ok(!otherProjects.projects.some(project => project.id === ownProject.id));
+
+    const ownInvoicesResponse = await request("/api/billing", {
+      headers: { authorization: "Bearer " + registered.token }
+    });
+    const ownInvoices = await ownInvoicesResponse.json() as { invoices: Array<{ project: { id: string } }> };
+    assert.ok(ownInvoices.invoices.some(invoice => invoice.project.id === ownProject.id));
+    assert.ok(!ownInvoices.invoices.some(invoice => invoice.project.id === otherProject.id));
+
+    const otherInvoicesResponse = await request("/api/billing", {
+      headers: { authorization: "Bearer " + otherClient.token }
+    });
+    const otherInvoices = await otherInvoicesResponse.json() as { invoices: Array<{ project: { id: string } }> };
+    assert.ok(otherInvoices.invoices.some(invoice => invoice.project.id === otherProject.id));
+    assert.ok(!otherInvoices.invoices.some(invoice => invoice.project.id === ownProject.id));
+
+    const ownMessages = await request("/api/projects/" + ownProject.id + "/messages", {
+      headers: { authorization: "Bearer " + registered.token }
+    });
+    assert.equal(ownMessages.status, 200);
+
+    const crossClientMessages = await request("/api/projects/" + ownProject.id + "/messages", {
+      headers: { authorization: "Bearer " + otherClient.token }
+    });
+    assert.equal(crossClientMessages.status, 404);
+
+    const creatorProjectsResponse = await request("/api/projects", {
+      headers: { authorization: "Bearer " + creator.token }
+    });
+    const creatorProjects = await creatorProjectsResponse.json() as { projects: Array<{ id: string }> };
+    assert.ok(creatorProjects.projects.some(project => project.id === ownProject.id));
+    assert.ok(!creatorProjects.projects.some(project => project.id === otherProject.id));
+
+    const creatorOwnMessages = await request("/api/projects/" + ownProject.id + "/messages", {
+      headers: { authorization: "Bearer " + creator.token }
+    });
+    assert.equal(creatorOwnMessages.status, 200);
+
+    const creatorOtherMessages = await request("/api/projects/" + otherProject.id + "/messages", {
+      headers: { authorization: "Bearer " + creator.token }
+    });
+    assert.equal(creatorOtherMessages.status, 404);
   } finally {
+    await db.$disconnect();
     child.kill("SIGTERM");
     await Promise.race([once(child, "exit"), wait(3000)]);
     if (child.exitCode === null) child.kill("SIGKILL");
