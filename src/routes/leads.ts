@@ -120,7 +120,20 @@ leadsRouter.post("/:leadId/convert", requireAuth, requireRoles(Role.ADMIN, Role.
         },
         select: { id: true, name: true, status: true }
       });
-      await tx.lead.update({ where: { id: lead.id }, data: { projectId: project.id, organizationId: req.auth!.organizationId, status: LeadStatus.WON } });
+      // Attach only if another request has not already converted this enquiry.
+      const attached = await tx.lead.updateMany({
+        where: { id: lead.id, projectId: null },
+        data: { projectId: project.id, organizationId: req.auth!.organizationId, status: LeadStatus.WON }
+      });
+      if (!attached.count) {
+        // A concurrent conversion won the race; remove this unused project and return the winner.
+        await tx.project.delete({ where: { id: project.id } });
+        const latest = await tx.lead.findUnique({
+          where: { id: lead.id },
+          include: { project: { select: { id: true, name: true, status: true } } }
+        });
+        return latest?.project ? { project: latest.project, alreadyConverted: true } : null;
+      }
       return { project, alreadyConverted: false };
     });
     if (!result) return res.status(404).json({ error: "Enquiry not found" });
