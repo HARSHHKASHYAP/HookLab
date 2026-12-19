@@ -8,7 +8,7 @@ academyRouter.use(requireAuth);
 
 const courses = [
   {
-    id: "creator-foundations", title: "Creator Foundations", summary: "Build a creator identity, portfolio, pitch and reliable collaboration process.", lessons: 6, level: "Beginner",
+    id: "creator-foundations", title: "Creator Foundations", summary: "Build a creator identity, portfolio, pitch and reliable collaboration process.", outcome: "Build a clear creator identity, portfolio and professional brand pitch.", finalProject: "A mini creator portfolio with three sample pieces, a concise bio and a tailored brand pitch.", lessons: 6, level: "Beginner",
     curriculum: [
       ["Choose your creator niche", "Pick a topic where your interests, skills and audience demand overlap. Study 5 creators in that niche and note what makes their content useful.", "Write one sentence describing who you help and what they get from your content."],
       ["Understand your audience", "Define your ideal viewer: their goals, frustrations, questions and the platforms they use. Use comments and search suggestions as research.", "Create a 5-question audience profile. Avoid guessing; use real comments or conversations."],
@@ -19,7 +19,7 @@ const courses = [
     ]
   },
   {
-    id: "short-form-ugc", title: "Short-form Video & UGC", summary: "Plan, shoot and edit authentic vertical videos that hold attention.", lessons: 8, level: "Beginner",
+    id: "short-form-ugc", title: "Short-form Video & UGC", summary: "Plan, shoot and edit authentic vertical videos that hold attention.", outcome: "Plan, shoot and edit a short vertical video with a clear message.", finalProject: "A 20–30 second UGC-style video with two hook variations and a clear call to action.", lessons: 8, level: "Beginner",
     curriculum: [
       ["How short-form works", "A short video must earn attention quickly, deliver one clear idea and finish with a relevant next step. Remove anything that does not help the viewer.", "Choose one audience problem and express the video promise in one sentence."],
       ["Research and find angles", "Review customer questions, reviews and competitor content. Turn a feature into a benefit and a benefit into a relatable situation.", "Write five different angles for one product: problem, demo, comparison, story and objection."],
@@ -32,7 +32,7 @@ const courses = [
     ]
   },
   {
-    id: "performance-creative", title: "Performance Creative", summary: "Develop ad concepts, test creative angles and learn from campaign results.", lessons: 7, level: "Intermediate",
+    id: "performance-creative", title: "Performance Creative", summary: "Develop ad concepts, test creative angles and learn from campaign results.", outcome: "Turn customer insight into testable ad concepts and a useful learning report.", finalProject: "A one-page ad brief, three creative concepts and a post-test learning report.", lessons: 7, level: "Intermediate",
     curriculum: [
       ["Creative and business goals", "Start with the business outcome: awareness, qualified leads, sales or retention. Match the message and CTA to the audience's stage.", "Choose one goal and define the action a viewer should take."],
       ["Customer insight and objections", "Collect real customer language from reviews, support questions and interviews. Identify the desired outcome and the main reason people hesitate.", "List three customer pains, three desired outcomes and three objections."],
@@ -44,7 +44,7 @@ const courses = [
     ]
   },
   {
-    id: "social-management", title: "Social Media Management", summary: "Plan content, run publishing workflows and report useful results.", lessons: 7, level: "Beginner",
+    id: "social-management", title: "Social Media Management", summary: "Plan content, run publishing workflows and report useful results.", outcome: "Run a consistent content workflow and explain performance clearly.", finalProject: "A two-week content calendar, approval checklist and monthly insights report.", lessons: 7, level: "Beginner",
     curriculum: [
       ["Set goals and channel roles", "Choose a small number of measurable goals. Give each platform a role based on audience behaviour and the content you can sustain.", "Write one primary goal and a purpose for each active platform."],
       ["Create content pillars", "Use 3–5 repeatable themes that connect audience needs to the brand's expertise, products and personality.", "Define four pillars and write two post ideas under each."],
@@ -56,7 +56,7 @@ const courses = [
     ]
   },
   {
-    id: "brand-design", title: "Brand & Design Essentials", summary: "Create a clear visual identity and practical design system for digital content.", lessons: 6, level: "Beginner",
+    id: "brand-design", title: "Brand & Design Essentials", summary: "Create a clear visual identity and practical design system for digital content.", outcome: "Create a consistent, readable visual identity and reusable content templates.", finalProject: "A compact brand kit with colour and type choices, a reusable vertical template and handoff checklist.", lessons: 6, level: "Beginner",
     curriculum: [
       ["Brand strategy basics", "A brand is the promise and experience people associate with a business. Define audience, positioning, personality and proof.", "Write a one-sentence positioning statement and three brand traits."],
       ["Colour and typography", "Choose a compact palette with accessible contrast and a small type system with clear hierarchy. Prioritise readability on mobile.", "Select 3–5 colours and two complementary type styles; check contrast."],
@@ -67,7 +67,7 @@ const courses = [
     ]
   },
   {
-    id: "freelance-business", title: "Freelance Business Skills", summary: "Scope work, price transparently, communicate clearly and deliver professionally.", lessons: 6, level: "Intermediate",
+    id: "freelance-business", title: "Freelance Business Skills", summary: "Scope work, price transparently, communicate clearly and deliver professionally.", outcome: "Package a freelance service and manage a client project professionally.", finalProject: "A sample service package, proposal outline, delivery timeline and weekly client update template.", lessons: 6, level: "Intermediate",
     curriculum: [
       ["Find a clear service offer", "Sell an outcome and defined deliverables rather than a vague promise. Start with a service you can deliver consistently.", "Write a service description with audience, outcome and three deliverables."],
       ["Discovery and client fit", "Ask about goals, audience, existing assets, timeline, budget range and decision process. Decline work that is unsafe or outside your capability.", "Prepare six discovery questions for a first client call."],
