@@ -87,7 +87,7 @@ leadsRouter.get("/assigned", requireAuth, requireRoles(Role.CREATOR), async (req
 leadsRouter.get("/", requireAuth, requireRoles(Role.ADMIN, Role.STAFF), async (req, res, next) => {
   try {
     const scope = req.auth!.role === Role.ADMIN
-      ? { OR: [{ organizationId: req.auth!.organizationId }, { organizationId: null }] }
+      ? {}
       : { organizationId: req.auth!.organizationId };
     const leads = await prisma.lead.findMany({
       where: scope, orderBy: { createdAt: "desc" }, take: 100,
