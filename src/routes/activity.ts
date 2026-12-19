@@ -16,8 +16,8 @@ activityRouter.get("/", async (req, res, next) => {
 
     if (role === Role.ADMIN || role === Role.STAFF || role === Role.CLIENT) {
       const [projects, invoices, leads] = await Promise.all([
-        prisma.project.findMany({ where: { organizationId }, orderBy: { updatedAt: "desc" }, take: 20, select: { id: true, name: true, status: true, updatedAt: true } }),
-        prisma.invoice.findMany({ where: { project: { organizationId } }, orderBy: { updatedAt: "desc" }, take: 20, select: { id: true, invoiceNumber: true, status: true, amountPaidPaise: true, amountPaise: true, updatedAt: true } }),
+        prisma.project.findMany({ where: role === Role.CLIENT ? { organizationId, sourceLead: { createdByUserId: req.auth!.userId } } : { organizationId }, orderBy: { updatedAt: "desc" }, take: 20, select: { id: true, name: true, status: true, updatedAt: true } }),
+        prisma.invoice.findMany({ where: { project: role === Role.CLIENT ? { organizationId, sourceLead: { createdByUserId: req.auth!.userId } } : { organizationId } }, orderBy: { updatedAt: "desc" }, take: 20, select: { id: true, invoiceNumber: true, status: true, amountPaidPaise: true, amountPaise: true, updatedAt: true } }),
         role === Role.ADMIN || role === Role.STAFF
           ? prisma.lead.findMany({ where: role === Role.ADMIN ? { OR: [{ organizationId }, { organizationId: null }] } : { organizationId }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, brand: true, service: true, status: true, createdAt: true } })
           : prisma.lead.findMany({ where: { organizationId, createdByUserId: req.auth!.userId }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, brand: true, service: true, status: true, createdAt: true } })
