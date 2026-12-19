@@ -57,7 +57,7 @@ projectsRouter.get("/", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-projectsRouter.post("/", requireRoles(Role.ADMIN, Role.STAFF, Role.CLIENT), async (req, res, next) => {
+projectsRouter.post("/", requireRoles(Role.ADMIN, Role.STAFF), async (req, res, next) => {
   try {
     const parsed = createProjectSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid project details", details: parsed.error.flatten() });
