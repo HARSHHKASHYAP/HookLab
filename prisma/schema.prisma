@@ -30,6 +30,12 @@ enum ProjectStatus {
   CANCELLED
 }
 
+enum ClientApprovalStatus {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+}
+
 enum MilestoneStatus {
   TODO
   IN_PROGRESS
@@ -114,6 +120,9 @@ model Project {
   name           String
   description    String?
   status         ProjectStatus @default(BRIEF)
+  clientApprovalStatus ClientApprovalStatus @default(PENDING)
+  clientReviewNote String? @db.VarChar(1000)
+  clientApprovedAt DateTime?
   organizationId String
   organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   dueAt          DateTime?
