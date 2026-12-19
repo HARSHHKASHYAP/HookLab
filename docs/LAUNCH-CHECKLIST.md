@@ -6,7 +6,7 @@ Use this checklist before announcing the MVP publicly. A successful build or log
 
 - [x] Latest API quality workflow passed: Prisma validation, Prisma Client generation, unit tests, TypeScript type-check, production build, workspace JavaScript syntax and Docker image build.
 - [x] Unit tests cover project access, invoice settlement, delivery review, client final approval, creator earning calculations and payout-state transitions, plus Social Studio review/publishing rules.
-- [ ] Add and run automated API integration tests against an isolated test database.
+- [x] API integration tests run against an isolated PostgreSQL service: registration/login, duplicate signup, Admin self-promotion rejection, role permissions, client project/invoice privacy and creator task/message access.
 - [x] Latest static site deployment completed successfully on GitHub Pages.
 - [ ] Open the public workspace and verify live loading and role-based smoke tests.
 
