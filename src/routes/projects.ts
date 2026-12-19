@@ -36,10 +36,9 @@ projectsRouter.get("/", async (req, res, next) => {
       creatorProfileId = profile.id;
     }
     const projects = await prisma.project.findMany({
-      where: {
-        organizationId: req.auth!.organizationId,
-        ...(creatorProfileId ? { tasks: { some: { assignedCreatorId: creatorProfileId } } } : {})
-      },
+      where: creatorProfileId
+        ? { tasks: { some: { assignedCreatorId: creatorProfileId } } }
+        : { organizationId: req.auth!.organizationId },
       orderBy: { updatedAt: "desc" },
       take: 100,
       select: {
