@@ -1,5 +1,5 @@
 export type DeliveryReviewStatus = "APPROVED" | "CHANGES_REQUESTED";
-export type TaskDeliveryStatus = "PENDING" | "IN_REVIEW" | "APPROVED" | "CHANGES_REQUESTED";
+export type TaskDeliveryStatus = "NOT_SUBMITTED" | "IN_REVIEW" | "APPROVED" | "CHANGES_REQUESTED";
 
 export function getDeliveryReviewUpdate(
   currentStatus: TaskDeliveryStatus,
