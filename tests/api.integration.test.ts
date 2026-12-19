@@ -144,23 +144,54 @@ test("API integration: health, registration, login and role boundaries", { skip:
       select: { id: true }
     });
     const creatorProfile = await db.creatorProfile.create({
-      data: { userId: creatorIdentity.id, isPublic: false }
+      data: { userId: creatorIdentity.id, isPublic: false, city: "Kanpur", bio: "Integration creator", skills: ["UGC", "Editing"] }
     });
+
+    // Creator Network must expose only admin-published profiles and safe public fields.
+    const privateDirectory = await request("/api/creators/public");
+    assert.equal(privateDirectory.status, 200);
+    const privateDirectoryData = await privateDirectory.json() as { creators: Array<{ id: string }> };
+    assert.ok(!privateDirectoryData.creators.some(profile => profile.id === creatorProfile.id));
+
+    const creatorCannotPublish = await request("/api/creators/" + creatorProfile.id + "/publication", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + creator.token, "content-type": "application/json" },
+      body: JSON.stringify({ isPublic: true })
+    });
+    assert.equal(creatorCannotPublish.status, 403);
+
+    await db.creatorProfile.update({ where: { id: creatorProfile.id }, data: { isPublic: true } });
+    const publicDirectory = await request("/api/creators/public?city=Kanpur");
+    assert.equal(publicDirectory.status, 200);
+    const publicDirectoryData = await publicDirectory.json() as { creators: Array<Record<string, unknown> & { id: string }> };
+    const publishedCreator = publicDirectoryData.creators.find(profile => profile.id === creatorProfile.id);
+    assert.ok(publishedCreator);
+    assert.equal(publishedCreator?.bio, "Integration creator");
+    assert.equal("email" in (publishedCreator || {}), false);
+    assert.equal("phone" in (publishedCreator || {}), false);
 
     const ownProject = await db.project.create({
       data: { name: "Private client A project", organizationId: registered.organization.id },
       select: { id: true }
     });
-    await db.lead.create({
+    const ownLead = await db.lead.create({
       data: {
         name: "Client A brief",
         phone: "9876543210",
         email,
         consentAt: new Date(),
         createdByUserId: registered.user.id,
+        assignedCreatorId: creatorProfile.id,
         projectId: ownProject.id
-      }
+      },
+      select: { id: true }
     });
+    const creatorAssignedLeads = await request("/api/leads/assigned", {
+      headers: { authorization: "Bearer " + creator.token }
+    });
+    assert.equal(creatorAssignedLeads.status, 200);
+    const assignedLeadData = await creatorAssignedLeads.json() as { leads: Array<{ id: string }> };
+    assert.ok(assignedLeadData.leads.some(lead => lead.id === ownLead.id));
     await db.task.create({
       data: { projectId: ownProject.id, assignedCreatorId: creatorProfile.id, title: "Creator A task" }
     });
@@ -244,6 +275,19 @@ test("API integration: health, registration, login and role boundaries", { skip:
       headers: { authorization: "Bearer " + creator.token }
     });
     assert.equal(creatorOtherMessages.status, 404);
+
+    const creatorUpdatesAssignedLead = await request("/api/leads/assigned/" + ownLead.id, {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + creator.token, "content-type": "application/json" },
+      body: JSON.stringify({ status: "QUALIFIED" })
+    });
+    assert.equal(creatorUpdatesAssignedLead.status, 200);
+    const creatorCannotUpdateUnassignedLead = await request("/api/leads/assigned/" + otherProject.id, {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + creator.token, "content-type": "application/json" },
+      body: JSON.stringify({ status: "QUALIFIED" })
+    });
+    assert.equal(creatorCannotUpdateUnassignedLead.status, 404);
 
     const ownDraft = await db.contentPost.create({
       data: {
