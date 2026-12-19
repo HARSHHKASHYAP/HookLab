@@ -55,6 +55,7 @@ model User {
   createdLeads Lead[] @relation("LeadCreator")
   projectMessages ProjectMessage[]
   authoredContentPosts ContentPost[]
+  courseEnrollments CourseEnrollment[]
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 }
@@ -66,6 +67,7 @@ model Organization {
   leads       Lead[]
   projects    Project[]
   contentPosts ContentPost[]
+  courseEnrollments CourseEnrollment[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 }
@@ -285,4 +287,20 @@ model ContentPost {
 
   @@index([organizationId, scheduledAt])
   @@index([organizationId, status, updatedAt])
+}
+
+
+model CourseEnrollment {
+  id               String       @id @default(cuid())
+  userId           String
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  courseId         String       @db.VarChar(60)
+  completedLessons Int          @default(0)
+  enrolledAt       DateTime     @default(now())
+  completedAt      DateTime?
+
+  @@unique([userId, organizationId, courseId])
+  @@index([organizationId, courseId])
 }
