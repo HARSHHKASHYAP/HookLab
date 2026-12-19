@@ -3,6 +3,7 @@ import { Role } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { requireAuth } from "../middleware/auth";
+import { canCreatorAccessProject, isClientProjectOwner } from "../lib/access";
 
 export const messagesRouter = Router();
 messagesRouter.use(requireAuth);
@@ -15,7 +16,7 @@ async function accessibleProject(projectId: string, userId: string, role: Role, 
   if (!project) return null;
 
   if (role === Role.CLIENT) {
-    return project.sourceLead?.createdByUserId === userId ? project : null;
+    return isClientProjectOwner(project, userId) ? project : null;
   }
   if (role !== Role.CREATOR) {
     return project.organizationId === organizationId ? project : null;
@@ -27,7 +28,7 @@ async function accessibleProject(projectId: string, userId: string, role: Role, 
     where: { projectId, assignedCreatorId: profile.id },
     select: { id: true }
   });
-  return assignedTask || project.sourceLead?.assignedCreatorId === profile.id ? project : null;
+  return canCreatorAccessProject(project, Boolean(assignedTask), profile.id) ? project : null;
 }
 
 messagesRouter.get("/:projectId/messages", async (req, res, next) => {
