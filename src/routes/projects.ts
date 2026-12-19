@@ -168,8 +168,9 @@ projectsRouter.post("/:projectId/tasks", requireRoles(Role.ADMIN, Role.STAFF), a
     const projectId = z.string().min(1).max(30).safeParse(req.params.projectId);
     const parsed = createTaskSchema.safeParse(req.body);
     if (!projectId.success || !parsed.success) return res.status(400).json({ error: "Invalid task details" });
-    const project = await prisma.project.findFirst({ where: { id: projectId.data, organizationId: req.auth!.organizationId }, select: { id: true } });
+    const project = await prisma.project.findFirst({ where: { id: projectId.data, organizationId: req.auth!.organizationId }, select: { id: true, status: true } });
     if (!project) return res.status(404).json({ error: "Project not found" });
+    if (project.status === ProjectStatus.COMPLETED) return res.status(409).json({ error: "Completed projects are locked" });
     if (parsed.data.assignedCreatorId) {
       const creator = await prisma.creatorProfile.findFirst({ where: { id: parsed.data.assignedCreatorId, isPublic: true, isAvailable: true }, select: { id: true } });
       if (!creator) return res.status(400).json({ error: "Choose a published creator who is available" });
@@ -186,8 +187,9 @@ projectsRouter.patch("/:projectId/tasks/:taskId", requireRoles(Role.ADMIN, Role.
     const taskId = z.string().min(1).max(30).safeParse(req.params.taskId);
     const parsed = updateTaskSchema.safeParse(req.body);
     if (!projectId.success || !taskId.success || !parsed.success) return res.status(400).json({ error: "Invalid task update" });
-    const project = await prisma.project.findFirst({ where: { id: projectId.data, organizationId: req.auth!.organizationId }, select: { id: true } });
+    const project = await prisma.project.findFirst({ where: { id: projectId.data, organizationId: req.auth!.organizationId }, select: { id: true, status: true } });
     if (!project) return res.status(404).json({ error: "Project not found" });
+    if (project.status === ProjectStatus.COMPLETED) return res.status(409).json({ error: "Completed projects are locked" });
     if (parsed.data.assignedCreatorId) {
       const creator = await prisma.creatorProfile.findFirst({ where: { id: parsed.data.assignedCreatorId, isPublic: true, isAvailable: true }, select: { id: true } });
       if (!creator) return res.status(400).json({ error: "Choose a published creator who is available" });
