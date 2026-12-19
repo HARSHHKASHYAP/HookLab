@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let token="",me=null,tab="overview";
-let apiBase=localStorage.getItem("hooklab_api_base")||"";
+let apiBase=localStorage.getItem("hooklab_api_base")||"https://hooklab-api.onrender.com";
 const app=$("app");
 function status(message,good=false){const n=$("status");if(n){n.textContent=message;n.className="status"+(good?" good":"");}}
 function root(){const v=apiBase.trim().replace(/\/+$/,"");if(!/^https:\/\//i.test(v))throw Error("Enter your Render API URL starting with https://");return v;}
