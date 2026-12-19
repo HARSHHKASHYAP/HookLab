@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "src/**"
+      - "tests/**"
       - "app/**"
       - "index.html"
       - "README.md"
@@ -15,6 +16,7 @@ on:
   pull_request:
     paths:
       - "src/**"
+      - "tests/**"
       - "prisma/**"
       - "package.json"
       - "tsconfig.json"
