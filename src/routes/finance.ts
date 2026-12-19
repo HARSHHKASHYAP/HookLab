@@ -73,7 +73,12 @@ financeRouter.patch("/:earningId/status", requireRoles(Role.ADMIN), async (req, 
     const record = await prisma.creatorEarning.findFirst({ where: { id: id.data, project: { organizationId: req.auth!.organizationId } }, select: { id: true, status: true, paidAt: true } });
     if (!record) return res.status(404).json({ error: "Earning record not found" });
     if (!canTransitionCreatorEarning(record.status, parsed.data.status)) return res.status(409).json({ error: "Earnings must move from PENDING to APPROVED to PAID" });
-    const earning = await prisma.creatorEarning.update({ where: { id: record.id }, data: { status: parsed.data.status, paidAt: parsed.data.status === "PAID" ? (record.paidAt || new Date()) : null }, select: { id: true, status: true, paidAt: true } });
+    const updated = await prisma.creatorEarning.updateMany({
+      where: { id: record.id, status: record.status, project: { organizationId: req.auth!.organizationId } },
+      data: { status: parsed.data.status, paidAt: parsed.data.status === "PAID" ? (record.paidAt || new Date()) : null }
+    });
+    if (updated.count === 0) return res.status(409).json({ error: "Earning status changed; refresh and try again" });
+    const earning = await prisma.creatorEarning.findUnique({ where: { id: record.id }, select: { id: true, status: true, paidAt: true } });
     return res.json({ earning });
   } catch (error) { return next(error); }
 });
