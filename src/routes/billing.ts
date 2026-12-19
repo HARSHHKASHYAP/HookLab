@@ -112,7 +112,7 @@ billingRouter.post("/:invoiceId/payments", requireRoles(Role.ADMIN), async (req,
       });
       return { payment, status, amountPaidPaise: nextPaid };
     });
-    if ("error" in result) {
+    if ("error" in result && result.error) {
       const messages = { NOT_FOUND: [404, "Invoice not found"], DRAFT: [400, "Send the invoice before recording a payment"], OVERPAYMENT: [400, "Payment exceeds the outstanding balance"], CONFLICT: [409, "Invoice changed; refresh and try again"] } as const;
       const [code, message] = messages[result.error];
       return res.status(code).json({ error: message });
