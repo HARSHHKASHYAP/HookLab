@@ -39,14 +39,15 @@ Run these checks before merging API or workspace changes:
 npm install
 npx prisma validate
 npx prisma generate
-npm test
+npx prisma migrate deploy
+RUN_API_INTEGRATION=true npm test
 npm run typecheck
 npm run build
 node --check app/api.js
 docker build -t hooklab-api:local .
 ```
 
-The built-in Node test suite covers project access, invoice settlement, delivery review, client final approval, creator earning calculations and payout-state transitions, plus Social Studio approval and publishing rules. GitHub Actions runs these checks on relevant changes.
+The built-in Node test suite covers project access, invoice settlement, delivery review, client final approval, creator earning calculations and payout-state transitions, plus Social Studio approval and publishing rules. Set `DATABASE_URL`, `JWT_SECRET` and `RUN_API_INTEGRATION=true` to run the API integration test against a migrated test database. GitHub Actions provisions a temporary PostgreSQL database, applies migrations, and runs the integration checks on relevant changes. The integration test creates disposable test records; use only a test database.
 
 ## Deployment and launch checks
 
