@@ -10,6 +10,7 @@ import { creatorsRouter } from "./routes/creators";
 import { usersRouter } from "./routes/users";
 import { financeRouter } from "./routes/finance";
 import { billingRouter } from "./routes/billing";
+import { activityRouter } from "./routes/activity";
 import { prisma } from "./lib/prisma";
 
 const app = express();
@@ -54,6 +55,7 @@ app.use("/api/creators", creatorsRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/finance", financeRouter);
 app.use("/api/billing", billingRouter);
+app.use("/api/activity", activityRouter);
 
 app.use((_req, res) => res.status(404).json({ error: "Route not found" }));
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
