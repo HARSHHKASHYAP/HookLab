@@ -28,7 +28,7 @@ projectsRouter.get("/", async (req, res, next) => {
       where: { organizationId: req.auth!.organizationId },
       orderBy: { updatedAt: "desc" },
       take: 100,
-      select: { id: true, name: true, description: true, status: true, dueAt: true, createdAt: true, updatedAt: true, milestones: { orderBy: { sortOrder: "asc" }, select: { id: true, title: true, description: true, status: true, dueAt: true, sortOrder: true } }
+      select: { id: true, name: true, description: true, status: true, dueAt: true, createdAt: true, updatedAt: true, milestones: { orderBy: { sortOrder: "asc" }, select: { id: true, title: true, description: true, status: true, dueAt: true, sortOrder: true } } }
     });
     return res.json({ projects });
   } catch (error) { return next(error); }
