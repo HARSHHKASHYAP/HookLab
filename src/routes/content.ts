@@ -34,7 +34,7 @@ contentRouter.get("/", async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-contentRouter.post("/", requireRoles(Role.ADMIN, Role.STAFF, Role.CLIENT), async (req, res, next) => {
+contentRouter.post("/", requireRoles(Role.ADMIN, Role.STAFF), async (req, res, next) => {
   try {
     const parsed = createSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid content details", details: parsed.error.flatten() });
@@ -65,7 +65,9 @@ contentRouter.patch("/:postId", async (req, res, next) => {
     }
     if (req.auth!.role !== Role.ADMIN && req.auth!.role !== Role.STAFF) return res.status(403).json({ error: "Not allowed" });
     const nextStatus = data.status ?? existing.status;
+    if (nextStatus === ContentStatus.SCHEDULED && existing.status !== ContentStatus.APPROVED) return res.status(400).json({ error: "Approve this content before scheduling" });
     if (nextStatus === ContentStatus.SCHEDULED && !(data.scheduledAt || existing.scheduledAt)) return res.status(400).json({ error: "Add a scheduled date before scheduling" });
+    if (nextStatus === ContentStatus.PUBLISHED && existing.status !== ContentStatus.SCHEDULED && existing.status !== ContentStatus.APPROVED) return res.status(400).json({ error: "Approve and schedule this content before marking it published" });
     const post = await prisma.contentPost.update({
       where: { id: existing.id },
       data: {
