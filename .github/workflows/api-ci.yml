@@ -1,5 +1,9 @@
 name: API quality checks
 
+concurrency:
+  group: api-quality-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     paths:
