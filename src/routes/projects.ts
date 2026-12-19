@@ -230,7 +230,7 @@ projectsRouter.patch("/tasks/assigned/:taskId", requireRoles(Role.CREATOR), asyn
     if (!taskId.success || !parsed.success) return res.status(400).json({ error: "Invalid task status" });
     const profile = await prisma.creatorProfile.findUnique({ where: { userId: req.auth!.userId }, select: { id: true } });
     if (!profile) return res.status(404).json({ error: "Assigned task not found" });
-    const updated = await prisma.task.updateMany({ where: { id: taskId.data, assignedCreatorId: profile.id }, data: { status: parsed.data.status } });
+    const updated = await prisma.task.updateMany({ where: { id: taskId.data, assignedCreatorId: profile.id, project: { status: { not: ProjectStatus.COMPLETED } } }, data: { status: parsed.data.status } });
     if (!updated.count) return res.status(404).json({ error: "Assigned task not found" });
     return res.json({ task: { id: taskId.data, status: parsed.data.status } });
   } catch (error) { return next(error); }
