@@ -97,6 +97,37 @@ leadsRouter.get("/", requireAuth, requireRoles(Role.ADMIN, Role.STAFF), async (r
   } catch (error) { return next(error); }
 });
 
+// Convert an accepted enquiry into a tracked project in the administrator's workspace.
+leadsRouter.post("/:leadId/convert", requireAuth, requireRoles(Role.ADMIN, Role.STAFF), async (req, res, next) => {
+  try {
+    const leadId = z.string().min(1).max(30).safeParse(req.params.leadId);
+    if (!leadId.success) return res.status(400).json({ error: "Invalid enquiry ID" });
+    const scope = req.auth!.role === Role.ADMIN
+      ? { OR: [{ organizationId: req.auth!.organizationId }, { organizationId: null }] }
+      : { organizationId: req.auth!.organizationId };
+    const result = await prisma.$transaction(async tx => {
+      const lead = await tx.lead.findFirst({ where: { id: leadId.data, ...scope } });
+      if (!lead) return null;
+      if (lead.projectId) {
+        const existing = await tx.project.findUnique({ where: { id: lead.projectId }, select: { id: true, name: true, status: true } });
+        return existing ? { project: existing, alreadyConverted: true } : null;
+      }
+      const project = await tx.project.create({
+        data: {
+          name: [lead.brand, lead.service || "HookLab project"].filter(Boolean).join(" — ").slice(0, 120),
+          description: [lead.message, "Client contact: " + lead.name, "Phone: " + lead.phone, lead.email ? "Email: " + lead.email : ""].filter(Boolean).join("\\n"),
+          organizationId: req.auth!.organizationId
+        },
+        select: { id: true, name: true, status: true }
+      });
+      await tx.lead.update({ where: { id: lead.id }, data: { projectId: project.id, status: LeadStatus.WON } });
+      return { project, alreadyConverted: false };
+    });
+    if (!result) return res.status(404).json({ error: "Enquiry not found" });
+    return res.status(result.alreadyConverted ? 200 : 201).json(result);
+  } catch (error) { return next(error); }
+});
+
 const adminUpdateSchema = z.object({
   status: z.nativeEnum(LeadStatus).optional(),
   assignedCreatorId: z.string().min(1).max(30).nullable().optional()
