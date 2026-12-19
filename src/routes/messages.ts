@@ -15,7 +15,7 @@ async function accessibleProject(projectId: string, userId: string, role: Role, 
   if (!project) return null;
 
   if (role === Role.CLIENT) {
-    return project.organizationId === organizationId || project.sourceLead?.createdByUserId === userId ? project : null;
+    return project.sourceLead?.createdByUserId === userId ? project : null;
   }
   if (role !== Role.CREATOR) {
     return project.organizationId === organizationId ? project : null;
