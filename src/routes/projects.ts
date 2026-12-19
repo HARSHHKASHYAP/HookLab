@@ -24,11 +24,33 @@ projectsRouter.use(requireAuth);
 // Every query is scoped to the authenticated organization; IDs alone never grant access.
 projectsRouter.get("/", async (req, res, next) => {
   try {
+    // Clients and staff see their workspace projects. Creators only see projects
+    // with a task assigned to their own profile, and only those assigned tasks.
+    let creatorProfileId: string | null = null;
+    if (req.auth!.role === Role.CREATOR) {
+      const profile = await prisma.creatorProfile.findUnique({
+        where: { userId: req.auth!.userId },
+        select: { id: true }
+      });
+      if (!profile) return res.json({ projects: [] });
+      creatorProfileId = profile.id;
+    }
     const projects = await prisma.project.findMany({
-      where: { organizationId: req.auth!.organizationId },
+      where: {
+        organizationId: req.auth!.organizationId,
+        ...(creatorProfileId ? { tasks: { some: { assignedCreatorId: creatorProfileId } } } : {})
+      },
       orderBy: { updatedAt: "desc" },
       take: 100,
-      select: { id: true, name: true, description: true, status: true, dueAt: true, createdAt: true, updatedAt: true, milestones: { orderBy: { sortOrder: "asc" }, select: { id: true, title: true, description: true, status: true, dueAt: true, sortOrder: true } }, tasks: { orderBy: { sortOrder: "asc" }, select: { id: true, title: true, description: true, status: true, dueAt: true, assignedCreatorId: true, assignedCreator: { select: { user: { select: { name: true } } } } } } }
+      select: {
+        id: true, name: true, description: true, status: true, dueAt: true, createdAt: true, updatedAt: true,
+        milestones: { orderBy: { sortOrder: "asc" }, select: { id: true, title: true, description: true, status: true, dueAt: true, sortOrder: true } },
+        tasks: {
+          ...(creatorProfileId ? { where: { assignedCreatorId: creatorProfileId } } : {}),
+          orderBy: { sortOrder: "asc" },
+          select: { id: true, title: true, description: true, status: true, dueAt: true, assignedCreatorId: true, assignedCreator: { select: { user: { select: { name: true } } } } }
+        }
+      }
     });
     return res.json({ projects });
   } catch (error) { return next(error); }
