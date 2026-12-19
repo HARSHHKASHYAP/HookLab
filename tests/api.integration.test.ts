@@ -289,6 +289,23 @@ test("API integration: health, registration, login and role boundaries", { skip:
     });
     assert.equal(creatorCannotUpdateUnassignedLead.status, 404);
 
+    const closedLead = await db.lead.create({
+      data: {
+        name: "Closed enquiry",
+        phone: "9876543212",
+        consentAt: new Date(),
+        assignedCreatorId: creatorProfile.id,
+        status: "WON"
+      },
+      select: { id: true }
+    });
+    const creatorCannotReopenWonLead = await request("/api/leads/assigned/" + closedLead.id, {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + creator.token, "content-type": "application/json" },
+      body: JSON.stringify({ status: "LOST" })
+    });
+    assert.equal(creatorCannotReopenWonLead.status, 404);
+
     const ownDraft = await db.contentPost.create({
       data: {
         organizationId: registered.organization.id,
