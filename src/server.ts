@@ -34,7 +34,7 @@ app.use(express.json({ limit: "32kb" }));
 // A tighter limit on authentication endpoints reduces password-guessing and signup abuse.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: Number(process.env.AUTH_RATE_LIMIT || 10),
   standardHeaders: "draft-7",
   legacyHeaders: false,
   message: { error: "Too many authentication attempts. Please try again later." }
