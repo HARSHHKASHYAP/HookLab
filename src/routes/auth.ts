@@ -63,7 +63,7 @@ authRouter.post("/login", async (req, res, next) => {
   try {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid email or password" });
-    const user = await prisma.user.findUnique({ where: { email: parsed.data.email }, include: { memberships: { include: { organization: true }, take: 1 } } });
+    const user = await prisma.user.findUnique({ where: { email: parsed.data.email }, include: { memberships: { where: { isActive: true }, include: { organization: true }, take: 1 } } });
     if (!user || !user.isActive || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
       return res.status(401).json({ error: "Invalid email or password" });
     }
