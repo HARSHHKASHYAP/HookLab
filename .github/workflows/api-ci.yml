@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "src/**"
+      - "app/**"
+      - "index.html"
       - "prisma/**"
       - "package.json"
       - "tsconfig.json"
@@ -38,5 +40,7 @@ jobs:
         run: npm run typecheck
       - name: Build
         run: npm run build
+      - name: Check workspace JavaScript syntax
+        run: node --check app/api.js
       - name: Build production container
         run: docker build -t hooklab-api:ci .
