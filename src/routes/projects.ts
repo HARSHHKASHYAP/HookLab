@@ -39,10 +39,7 @@ projectsRouter.get("/", async (req, res, next) => {
       where: creatorProfileId
         ? { tasks: { some: { assignedCreatorId: creatorProfileId } } }
         : req.auth!.role === Role.CLIENT
-          ? { OR: [
-              { organizationId: req.auth!.organizationId },
-              { sourceLead: { is: { createdByUserId: req.auth!.userId } } }
-            ] }
+          ? { sourceLead: { is: { createdByUserId: req.auth!.userId } } }
           : { organizationId: req.auth!.organizationId },
       orderBy: { updatedAt: "desc" },
       take: 100,
