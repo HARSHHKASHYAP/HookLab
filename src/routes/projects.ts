@@ -82,9 +82,18 @@ projectsRouter.patch("/:projectId", requireRoles(Role.ADMIN, Role.STAFF), async 
     const projectId = z.string().min(1).max(30).safeParse(req.params.projectId);
     if (!projectId.success) return res.status(400).json({ error: "Invalid project ID" });
 
-    if (parsed.data.status === ProjectStatus.COMPLETED) {
-      const current = await prisma.project.findFirst({ where: { id: projectId.data, organizationId: req.auth!.organizationId }, select: { clientApprovalStatus: true } });
-      if (!current || current.clientApprovalStatus !== "APPROVED") return res.status(409).json({ error: "Client must approve the final delivery before project completion" });
+    if (parsed.data.status !== undefined) {
+      const current = await prisma.project.findFirst({
+        where: { id: projectId.data, organizationId: req.auth!.organizationId },
+        select: { status: true, clientApprovalStatus: true }
+      });
+      if (!current) return res.status(404).json({ error: "Project not found" });
+      if (current.status === ProjectStatus.COMPLETED && parsed.data.status !== ProjectStatus.COMPLETED) {
+        return res.status(409).json({ error: "Client-approved completed projects cannot be reopened" });
+      }
+      if (parsed.data.status === ProjectStatus.COMPLETED && current.clientApprovalStatus !== "APPROVED") {
+        return res.status(409).json({ error: "Client must approve the final delivery before project completion" });
+      }
     }
     const data = {
       ...parsed.data,
@@ -94,7 +103,8 @@ projectsRouter.patch("/:projectId", requireRoles(Role.ADMIN, Role.STAFF), async 
       where: {
         id: projectId.data,
         organizationId: req.auth!.organizationId,
-        ...(parsed.data.status === ProjectStatus.COMPLETED ? { clientApprovalStatus: "APPROVED" } : {})
+        ...(parsed.data.status === ProjectStatus.COMPLETED ? { clientApprovalStatus: "APPROVED" } : {}),
+        ...(parsed.data.status !== undefined && parsed.data.status !== ProjectStatus.COMPLETED ? { status: { not: ProjectStatus.COMPLETED } } : {})
       },
       data
     });
