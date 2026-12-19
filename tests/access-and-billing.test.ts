@@ -107,3 +107,13 @@ test("creator payouts must move from pending to approved to paid", () => {
   assert.equal(canTransitionCreatorEarning("PAID", "APPROVED"), false);
   assert.equal(canTransitionCreatorEarning("PAID", "PAID"), true);
 });
+
+import { canTransitionCreatorEarning } from "../src/lib/earning-workflow";
+
+test("creator earnings move only from pending to approved to paid", () => {
+  assert.equal(canTransitionCreatorEarning("PENDING", "APPROVED"), true);
+  assert.equal(canTransitionCreatorEarning("APPROVED", "PAID"), true);
+  assert.equal(canTransitionCreatorEarning("PENDING", "PAID"), false);
+  assert.equal(canTransitionCreatorEarning("PAID", "APPROVED"), false);
+  assert.equal(canTransitionCreatorEarning("PAID", "PENDING"), false);
+});
