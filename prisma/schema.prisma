@@ -176,6 +176,12 @@ model Task {
   title             String
   description       String?         @db.VarChar(1000)
   status            MilestoneStatus @default(TODO)
+  deliveryStatus    DeliveryStatus  @default(NOT_SUBMITTED)
+  deliveryUrl       String?         @db.VarChar(2000)
+  deliveryNote      String?         @db.VarChar(2000)
+  reviewNote        String?         @db.VarChar(1000)
+  submittedAt       DateTime?
+  reviewedAt        DateTime?
   dueAt             DateTime?
   sortOrder         Int             @default(0)
   createdAt         DateTime        @default(now())
@@ -212,6 +218,13 @@ enum ContentStatus {
   SCHEDULED
   PUBLISHED
   REJECTED
+}
+
+enum DeliveryStatus {
+  NOT_SUBMITTED
+  IN_REVIEW
+  APPROVED
+  CHANGES_REQUESTED
 }
 
 enum InvoiceStatus {
