@@ -2,9 +2,9 @@
 
 **CREATE. CONNECT. GROW.**
 
-HookLab is a creative-services and creator-operations platform being launched in practical stages.
+HookLab is a creative-services and creator-operations platform being built in practical stages.
 
-## Live links
+## Links
 
 - Public website: https://harshhkashyap.github.io/HookLab/
 - Workspace: https://harshhkashyap.github.io/HookLab/app/
@@ -15,36 +15,42 @@ HookLab is a creative-services and creator-operations platform being launched in
 
 | Area | Current state |
 |---|---|
-| Marketing website | Published on GitHub Pages |
-| API | Node.js, Express, TypeScript on Render |
-| Database | PostgreSQL via Prisma |
-| Authentication | Email/password, bcrypt password hashes, signed 2-hour JWTs |
-| Workspace | Client, Creator, Staff and Admin role-aware UI |
-| Projects | Organization-scoped projects, milestones, assigned tasks and project conversations |
-| Creator profiles | Creator self-service profile, completeness guidance, and opt-in public directory with live website directory |
-| Enquiries | Public website forms and signed-in client briefs write consented leads to the API; clients can track their own briefs |
-| Admin enquiries | Admin/Staff manage enquiries, update status and assign published creators; creators see only their assigned briefs and can update progress |
-| Social Media Studio | Organization-scoped content calendar and DRAFT → IN_REVIEW → APPROVED → SCHEDULED → PUBLISHED workflow; publishing is manual until official platform OAuth integrations are added |\n| AI Studio | Local creative-starter generator for short-form scripts and captions; no external AI model/API connected |\n| Academy | Six structured learning paths; lesson hosting, learner progress and certificates are future work |\n| Business Network | Public creator directory and creator discovery; brand/agency company profiles and direct collaboration marketplace are future work |\n| Agency & Client Portal | Service enquiry intake, client briefs, project delivery, messaging, invoices and manual payment ledger |\n| Admin HQ | Analytics, users, enquiries, finance and operations views |\n| File uploads, automated social publishing, payment collection and AI video/image generation | Not implemented yet |
+| Marketing website | Static preview published on GitHub Pages |
+| API and database | Node.js, Express, TypeScript, Prisma and PostgreSQL; deployment must be checked in Render |
+| Authentication | Email/password, bcrypt password hashes, signed JWTs and role-aware access |
+| Workspace | Client, Creator, Staff and Admin role-aware views |
+| Agency and Client Portal | Enquiries, briefs, projects, milestones, assigned tasks and project conversations |
+| Creator Marketplace | Creator profiles, opt-in public directory, brief assignment and creator enquiry workflow |
+| Creator finance | Internal earnings ledger and status tracking; no money transfer |
+| Billing | Invoice creation and manual payment records; no payment gateway or card collection |
+| Social Media Studio | Organization-scoped content planner and DRAFT → IN_REVIEW → APPROVED → SCHEDULED → PUBLISHED workflow; publishing is manual |
+| AI Studio | Local creative-starter tool for short-form scripts and captions; no external AI model/API connected |
+| Academy | Six courses, 40 lessons, practical tasks, learning outcomes, final projects and saved learner progress |
+| Business Network | Public creator discovery; brand/agency profiles and direct collaboration marketplace still need expansion |
+| Admin HQ | User, enquiry, project, billing, finance and activity views |
+| AI course videos | Six planned intro videos; generation is waiting for Canva AI limit reset |
+| Automated social publishing, payment collection, private file uploads and external AI generation | Not implemented |
 
-## Launch-critical setup
+## Deployment and launch checks
 
-1. Set Render environment variables: `DATABASE_URL`, `JWT_SECRET` (at least 32 characters), `CORS_ORIGIN=https://harshhkashyap.github.io`, and `NODE_ENV=production`.
-2. Verify `/api/health/ready` returns `{"status":"ready","service":"hooklab-api"}`.
-3. Open the workspace, save the API URL `https://hooklab-api.onrender.com`, and sign in.
-4. Promote the verified owner membership to `ADMIN` using the controlled SQL procedure in [Admin setup](docs/ADMIN-SETUP.md). Public signups must never be able to choose Admin.
-5. Creator assignment uses the additive migration `20261219200000_creator_assignments`; Render applies it during deploy through `prisma migrate deploy`. Verify the API deployment and `/api/health/ready` before testing client briefs or creator assignments.
-5. Complete the smoke tests in [Launch checklist](docs/LAUNCH-CHECKLIST.md).
+1. Confirm the Render service is Live and its environment has `DATABASE_URL`, a strong `JWT_SECRET` (32+ characters), `CORS_ORIGIN=https://harshhkashyap.github.io`, and `NODE_ENV=production`.
+2. Confirm `/api/health` responds and `/api/health/ready` reports database readiness.
+3. Open the workspace, configure the public API URL and verify sign-in.
+4. Verify the owner's Admin membership using the controlled process in [Admin setup](docs/ADMIN-SETUP.md). Public signups must never be able to choose Admin.
+5. Complete the applicable role-based smoke tests in [Launch checklist](docs/LAUNCH-CHECKLIST.md).
+6. Back up and plan migration of the Render Free PostgreSQL database before its expiry. Do not treat a free database as permanent.
 
-## Free-tier limitations and important warnings
+## Free-tier and hosting limitations
 
 - Render Free web services can sleep after inactivity and may take time to wake.
-- Render Free PostgreSQL is temporary and expires after its provider-defined free period. Do not rely on it for permanent customer records. Back up and migrate to a durable database before the expiry date; verify the provider's current terms in its dashboard.
-- GitHub Pages is a static hosting service and is not intended for a commercial SaaS backend. Keep it as a temporary preview if needed; choose suitable hosting before scaling commercial operations.
-- Do not put database URLs, JWT secrets, or customer data in GitHub, browser code, screenshots, or chat.
+- Render Free PostgreSQL is temporary and expires after its provider-defined free period. Back up and migrate before expiry; verify the current date and terms in the provider dashboard.
+- GitHub Pages is a static hosting service and is only a preview host here, not the long-term host for a commercial SaaS.
+- Keep the monthly budget at ₹0 while validating the MVP. Do not add paid services without explicit approval.
+- Never put database URLs, JWT secrets or customer data in GitHub, browser code, screenshots or chat.
 
-## Security and production scope
+## Production scope and safety
 
-The API includes password hashing, role checks, organization-scoped project queries, authentication rate limiting, request validation, CORS and security headers. This is an MVP foundation, not a completed independent security audit. Before handling sensitive or high-volume customer data, add and verify durable backups, monitoring/alerts, email verification, password reset, session revocation/refresh, abuse protection/CAPTCHA for public forms, privacy/terms pages, and an incident-response process.
+The current platform is an MVP foundation, not a completed security audit or a fully automated agency. Social publishing is manual, invoice payments are recorded manually, and creator earnings are an internal ledger. Before accepting substantial real-customer data, verify durable backups, monitoring and alerts, email verification, password reset/session revocation, public-form abuse protection, privacy/terms pages and an incident-response process.
 
 ## Repository layout
 
