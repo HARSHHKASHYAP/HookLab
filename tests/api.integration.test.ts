@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
+import jwt from "jsonwebtoken";
 import { PrismaClient } from "@prisma/client";
 
 const enabled = process.env.RUN_API_INTEGRATION === "true";
@@ -425,6 +426,72 @@ test("API integration: health, registration, login and role boundaries", { skip:
     const otherAcademy = await otherAcademyResponse.json() as { courses: Array<{ id: string; enrollment: null | { completedLessons: number } }> };
     const otherEnrollment = otherAcademy.courses.find(course => course.id === "creator-foundations")?.enrollment;
     assert.equal(otherEnrollment, null);
+
+    // Admin account management is limited to the administrator's own workspace.
+    const adminUser = await db.user.create({
+      data: {
+        name: "Integration Admin",
+        email: `admin-${suffix}@example.test`,
+        passwordHash: "unused-integration-password-hash",
+        memberships: {
+          create: { organizationId: registered.organization.id, role: "ADMIN" }
+        }
+      },
+      select: { id: true }
+    });
+    const adminToken = jwt.sign(
+      { userId: adminUser.id, role: "ADMIN", organizationId: registered.organization.id },
+      secret,
+      { expiresIn: "2h", issuer: "hooklab-api", audience: "hooklab-app" }
+    );
+
+    const adminUsersResponse = await request("/api/users", {
+      headers: { authorization: "Bearer " + adminToken }
+    });
+    assert.equal(adminUsersResponse.status, 200);
+    const adminUsers = await adminUsersResponse.json() as { users: Array<{ id: string; email: string }> };
+    assert.ok(adminUsers.users.some(user => user.id === registered.user.id));
+    assert.ok(!adminUsers.users.some(user => user.id === otherClient.user.id));
+
+    const clientCannotListUsers = await request("/api/users", {
+      headers: { authorization: "Bearer " + registered.token }
+    });
+    assert.equal(clientCannotListUsers.status, 403);
+
+    const clientCannotChangeUser = await request("/api/users/" + otherClient.user.id + "/status", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + registered.token, "content-type": "application/json" },
+      body: JSON.stringify({ isActive: false })
+    });
+    assert.equal(clientCannotChangeUser.status, 403);
+
+    const adminCannotDeactivateSelf = await request("/api/users/" + adminUser.id + "/status", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
+      body: JSON.stringify({ isActive: false })
+    });
+    assert.equal(adminCannotDeactivateSelf.status, 409);
+
+    const adminCannotChangeOtherWorkspaceUser = await request("/api/users/" + otherClient.user.id + "/status", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
+      body: JSON.stringify({ isActive: false })
+    });
+    assert.equal(adminCannotChangeOtherWorkspaceUser.status, 404);
+
+    const adminDeactivatesWorkspaceUser = await request("/api/users/" + registered.user.id + "/status", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
+      body: JSON.stringify({ isActive: false })
+    });
+    assert.equal(adminDeactivatesWorkspaceUser.status, 200);
+    const deactivatedData = await adminDeactivatesWorkspaceUser.json() as { user: { isActive: boolean } };
+    assert.equal(deactivatedData.user.isActive, false);
+
+    const deactivatedSession = await request("/api/auth/me", {
+      headers: { authorization: "Bearer " + registered.token }
+    });
+    assert.equal(deactivatedSession.status, 401);
   } finally {
     await db.$disconnect();
     child.kill("SIGTERM");
