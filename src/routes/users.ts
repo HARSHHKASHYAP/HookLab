@@ -12,15 +12,16 @@ usersRouter.get("/", requireAuth, requireRoles(Role.ADMIN), async (req, res, nex
       orderBy: { createdAt: "desc" },
       take: 200,
       select: {
-        id: true, role: true, createdAt: true,
+        id: true, role: true, isActive: true, createdAt: true,
         user: { select: { id: true, name: true, email: true, phone: true, isActive: true, createdAt: true } }
       }
     });
-    return res.json({ users: memberships.map(m => ({ membershipId: m.id, role: m.role, joinedAt: m.createdAt, ...m.user })) });
+    return res.json({ users: memberships.map(m => ({ membershipId: m.id, role: m.role, joinedAt: m.createdAt, ...m.user, isActive: m.isActive })) });
   } catch (error) { return next(error); }
 });
 
-// Admins can suspend or restore an account only inside their own workspace.
+// Admins can suspend or restore a membership only inside their own workspace.
+// A user who belongs to multiple workspaces keeps access to the others.
 // The current administrator cannot lock themselves out of the workspace.
 const userStatusSchema = z.object({ isActive: z.boolean() });
 
@@ -35,19 +36,16 @@ usersRouter.patch("/:userId/status", requireAuth, requireRoles(Role.ADMIN), asyn
       return res.status(409).json({ error: "You cannot deactivate your own administrator account" });
     }
 
-    const updated = await prisma.user.updateMany({
-      where: {
-        id: userId.data,
-        memberships: { some: { organizationId: req.auth!.organizationId } }
-      },
+    const updated = await prisma.membership.updateMany({
+      where: { userId: userId.data, organizationId: req.auth!.organizationId },
       data: { isActive: parsed.data.isActive }
     });
     if (!updated.count) return res.status(404).json({ error: "Workspace user not found" });
 
-    const user = await prisma.user.findUnique({
-      where: { id: userId.data },
-      select: { id: true, name: true, email: true, isActive: true }
+    const membership = await prisma.membership.findUnique({
+      where: { userId_organizationId: { userId: userId.data, organizationId: req.auth!.organizationId } },
+      select: { isActive: true, user: { select: { id: true, name: true, email: true } } }
     });
-    return res.json({ user });
+    return res.json({ user: membership ? { ...membership.user, isActive: membership.isActive } : null });
   } catch (error) { return next(error); }
 });
