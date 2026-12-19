@@ -251,16 +251,27 @@ projectsRouter.patch("/:projectId/client-approval", requireRoles(Role.CLIENT), a
       return res.status(409).json({ error: "All assigned task deliveries must be approved by HookLab before client review" });
     }
     const approved = parsed.data.status === "APPROVED";
-    const updated = await prisma.project.updateMany({
-      where: { id: project.id, status: ProjectStatus.REVIEW, sourceLead: { is: { createdByUserId: req.auth!.userId } } },
-      data: {
-        clientApprovalStatus: parsed.data.status,
-        clientReviewNote: parsed.data.reviewNote?.trim() || null,
-        clientApprovedAt: approved ? new Date() : null,
-        status: approved ? ProjectStatus.COMPLETED : ProjectStatus.ACTIVE
+    const accepted = await prisma.$transaction(async tx => {
+      const updated = await tx.project.updateMany({
+        where: { id: project.id, status: ProjectStatus.REVIEW, sourceLead: { is: { createdByUserId: req.auth!.userId } } },
+        data: {
+          clientApprovalStatus: parsed.data.status,
+          clientReviewNote: parsed.data.reviewNote?.trim() || null,
+          clientApprovedAt: approved ? new Date() : null,
+          status: approved ? ProjectStatus.COMPLETED : ProjectStatus.ACTIVE
+        }
+      });
+      if (!updated.count) return false;
+      if (approved) {
+        // Only pre-existing ledger entries are approved; never invent payout amounts or mark them paid.
+        await tx.creatorEarning.updateMany({
+          where: { projectId: project.id, status: "PENDING" },
+          data: { status: "APPROVED", note: "Client approved final project delivery" }
+        });
       }
+      return true;
     });
-    if (!updated.count) return res.status(409).json({ error: "Project review state changed. Refresh and try again." });
+    if (!accepted) return res.status(409).json({ error: "Project review state changed. Refresh and try again." });
     return res.json({ project: { id: project.id, status: approved ? ProjectStatus.COMPLETED : ProjectStatus.ACTIVE, clientApprovalStatus: parsed.data.status, clientReviewNote: parsed.data.reviewNote?.trim() || null } });
   } catch (error) { return next(error); }
 });
