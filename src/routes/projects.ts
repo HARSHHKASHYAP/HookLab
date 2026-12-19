@@ -82,18 +82,16 @@ projectsRouter.patch("/:projectId", requireRoles(Role.ADMIN, Role.STAFF), async 
     const projectId = z.string().min(1).max(30).safeParse(req.params.projectId);
     if (!projectId.success) return res.status(400).json({ error: "Invalid project ID" });
 
-    if (parsed.data.status !== undefined) {
-      const current = await prisma.project.findFirst({
-        where: { id: projectId.data, organizationId: req.auth!.organizationId },
-        select: { status: true, clientApprovalStatus: true }
-      });
-      if (!current) return res.status(404).json({ error: "Project not found" });
-      if (current.status === ProjectStatus.COMPLETED && parsed.data.status !== ProjectStatus.COMPLETED) {
-        return res.status(409).json({ error: "Client-approved completed projects cannot be reopened" });
-      }
-      if (parsed.data.status === ProjectStatus.COMPLETED && current.clientApprovalStatus !== "APPROVED") {
-        return res.status(409).json({ error: "Client must approve the final delivery before project completion" });
-      }
+    const current = await prisma.project.findFirst({
+      where: { id: projectId.data, organizationId: req.auth!.organizationId },
+      select: { status: true, clientApprovalStatus: true }
+    });
+    if (!current) return res.status(404).json({ error: "Project not found" });
+    if (current.status === ProjectStatus.COMPLETED) {
+      return res.status(409).json({ error: "Client-approved completed projects are locked" });
+    }
+    if (parsed.data.status === ProjectStatus.COMPLETED && current.clientApprovalStatus !== "APPROVED") {
+      return res.status(409).json({ error: "Client must approve the final delivery before project completion" });
     }
     const data = {
       ...parsed.data,
@@ -104,7 +102,7 @@ projectsRouter.patch("/:projectId", requireRoles(Role.ADMIN, Role.STAFF), async 
         id: projectId.data,
         organizationId: req.auth!.organizationId,
         ...(parsed.data.status === ProjectStatus.COMPLETED ? { clientApprovalStatus: "APPROVED" } : {}),
-        ...(parsed.data.status !== undefined && parsed.data.status !== ProjectStatus.COMPLETED ? { status: { not: ProjectStatus.COMPLETED } } : {})
+        status: { not: ProjectStatus.COMPLETED }
       },
       data
     });
@@ -225,13 +223,14 @@ projectsRouter.patch("/:projectId/tasks/:taskId/review", requireRoles(Role.ADMIN
     const taskId = z.string().min(1).max(30).safeParse(req.params.taskId);
     const parsed = deliveryReviewSchema.safeParse(req.body);
     if (!projectId.success || !taskId.success || !parsed.success) return res.status(400).json({ error: "Invalid delivery review" });
-    const project = await prisma.project.findFirst({ where: { id: projectId.data, organizationId: req.auth!.organizationId }, select: { id: true } });
+    const project = await prisma.project.findFirst({ where: { id: projectId.data, organizationId: req.auth!.organizationId }, select: { id: true, status: true } });
     if (!project) return res.status(404).json({ error: "Project not found" });
+    if (project.status === ProjectStatus.COMPLETED) return res.status(409).json({ error: "Completed projects are locked" });
     const taskState = await prisma.task.findFirst({ where: { id: taskId.data, projectId: project.id }, select: { deliveryStatus: true } });
     if (!taskState) return res.status(404).json({ error: "Pending delivery not found" });
     const review = getDeliveryReviewUpdate(taskState.deliveryStatus, parsed.data.status);
     if (!review.ok) return res.status(404).json({ error: "Pending delivery not found" });
-    const updated = await prisma.task.updateMany({ where: { id: taskId.data, projectId: project.id, deliveryStatus: "IN_REVIEW" }, data: { deliveryStatus: review.deliveryStatus, reviewNote: parsed.data.reviewNote || null, reviewedAt: new Date(), status: review.taskStatus } });
+    const updated = await prisma.task.updateMany({ where: { id: taskId.data, projectId: project.id, deliveryStatus: "IN_REVIEW", project: { status: { not: ProjectStatus.COMPLETED } } }, data: { deliveryStatus: review.deliveryStatus, reviewNote: parsed.data.reviewNote || null, reviewedAt: new Date(), status: review.taskStatus } });
     if (!updated.count) return res.status(404).json({ error: "Pending delivery not found" });
     const task = await prisma.task.findUnique({ where: { id: taskId.data }, select: { id: true, deliveryStatus: true, reviewNote: true, reviewedAt: true, status: true } });
     return res.json({ task });
