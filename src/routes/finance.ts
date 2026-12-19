@@ -3,6 +3,7 @@ import { EarningStatus, Role } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { requireAuth, requireRoles } from "../middleware/auth";
+import { calculateCreatorEarning, canRecordCreatorEarning } from "../lib/project-workflow";
 
 export const financeRouter = Router();
 financeRouter.use(requireAuth);
@@ -51,9 +52,10 @@ financeRouter.post("/", requireRoles(Role.ADMIN), async (req, res, next) => {
       where: { projectId: project.id, assignedCreatorId: creator.id },
       select: { id: true }
     });
-    if (!assignment) return res.status(400).json({ error: "Creator must be assigned to a project task before earnings can be recorded" });
-    const platformFeePaise = Math.round(parsed.data.grossAmountPaise * parsed.data.platformFeeBps / 10000);
-    const creatorAmountPaise = parsed.data.grossAmountPaise - platformFeePaise;
+    if (!canRecordCreatorEarning(Boolean(assignment))) return res.status(400).json({ error: "Creator must be assigned to a project task before earnings can be recorded" });
+    const split = calculateCreatorEarning(parsed.data.grossAmountPaise, parsed.data.platformFeeBps);
+    if (!split) return res.status(400).json({ error: "Invalid earning calculation" });
+    const { platformFeePaise, creatorAmountPaise } = split;
     const earning = await prisma.creatorEarning.create({
       data: { projectId: project.id, creatorProfileId: creator.id, grossAmountPaise: parsed.data.grossAmountPaise, platformFeePaise, creatorAmountPaise, note: parsed.data.note },
       select: { id: true, grossAmountPaise: true, platformFeePaise: true, creatorAmountPaise: true, status: true }
