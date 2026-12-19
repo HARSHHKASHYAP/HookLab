@@ -4,6 +4,7 @@ import { InvoiceStatus, Role } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { requireAuth, requireRoles } from "../middleware/auth";
+import { calculateInvoicePayment } from "../lib/invoice-payment";
 
 export const billingRouter = Router();
 billingRouter.use(requireAuth);
@@ -93,10 +94,10 @@ billingRouter.post("/:invoiceId/payments", requireRoles(Role.ADMIN), async (req,
         select: { id: true, status: true, amountPaise: true, amountPaidPaise: true }
       });
       if (!invoice) return { error: "NOT_FOUND" as const };
-      if (invoice.status === "DRAFT") return { error: "DRAFT" as const };
-      if (parsed.data.amountPaise > invoice.amountPaise - invoice.amountPaidPaise) return { error: "OVERPAYMENT" as const };
-      const nextPaid = invoice.amountPaidPaise + parsed.data.amountPaise;
-      const status: InvoiceStatus = nextPaid === invoice.amountPaise ? "PAID" : "PARTIALLY_PAID";
+      const decision = calculateInvoicePayment(invoice.amountPaise, invoice.amountPaidPaise, parsed.data.amountPaise, invoice.status === "DRAFT");
+      if (!decision.ok) return { error: decision.error };
+      const nextPaid = decision.amountPaidPaise;
+      const status: InvoiceStatus = decision.status;
       const updated = await tx.invoice.updateMany({
         where: { id: invoice.id, amountPaidPaise: invoice.amountPaidPaise },
         data: { amountPaidPaise: { increment: parsed.data.amountPaise }, status }
@@ -115,7 +116,7 @@ billingRouter.post("/:invoiceId/payments", requireRoles(Role.ADMIN), async (req,
       return { payment, status, amountPaidPaise: nextPaid };
     });
     if ("error" in result && result.error) {
-      const messages = { NOT_FOUND: [404, "Invoice not found"], DRAFT: [400, "Send the invoice before recording a payment"], OVERPAYMENT: [400, "Payment exceeds the outstanding balance"], CONFLICT: [409, "Invoice changed; refresh and try again"] } as const;
+      const messages = { NOT_FOUND: [404, "Invoice not found"], DRAFT: [400, "Send the invoice before recording a payment"], OVERPAYMENT: [400, "Payment exceeds the outstanding balance"], INVALID_BALANCE: [409, "Invoice balance is invalid; contact support"], CONFLICT: [409, "Invoice changed; refresh and try again"] } as const;
       const [code, message] = messages[result.error];
       return res.status(code).json({ error: message });
     }
