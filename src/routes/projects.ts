@@ -47,7 +47,7 @@ projectsRouter.get("/", async (req, res, next) => {
       orderBy: { updatedAt: "desc" },
       take: 100,
       select: {
-        id: true, name: true, description: true, status: true, dueAt: true, createdAt: true, updatedAt: true,
+        id: true, name: true, description: true, status: true, clientApprovalStatus: true, clientReviewNote: true, clientApprovedAt: true, dueAt: true, createdAt: true, updatedAt: true,
         milestones: { orderBy: { sortOrder: "asc" }, select: { id: true, title: true, description: true, status: true, dueAt: true, sortOrder: true } },
         tasks: {
           ...(creatorProfileId ? { where: { assignedCreatorId: creatorProfileId } } : {}),
@@ -84,6 +84,10 @@ projectsRouter.patch("/:projectId", requireRoles(Role.ADMIN, Role.STAFF), async 
     const projectId = z.string().min(1).max(30).safeParse(req.params.projectId);
     if (!projectId.success) return res.status(400).json({ error: "Invalid project ID" });
 
+    if (parsed.data.status === ProjectStatus.COMPLETED) {
+      const current = await prisma.project.findFirst({ where: { id: projectId.data, organizationId: req.auth!.organizationId }, select: { clientApprovalStatus: true } });
+      if (!current || current.clientApprovalStatus !== "APPROVED") return res.status(409).json({ error: "Client must approve the final delivery before project completion" });
+    }
     const data = {
       ...parsed.data,
       dueAt: parsed.data.dueAt === undefined ? undefined : parsed.data.dueAt === null ? null : new Date(parsed.data.dueAt)
@@ -223,5 +227,40 @@ projectsRouter.patch("/tasks/assigned/:taskId", requireRoles(Role.CREATOR), asyn
     const updated = await prisma.task.updateMany({ where: { id: taskId.data, assignedCreatorId: profile.id }, data: { status: parsed.data.status } });
     if (!updated.count) return res.status(404).json({ error: "Assigned task not found" });
     return res.json({ task: { id: taskId.data, status: parsed.data.status } });
+  } catch (error) { return next(error); }
+});
+
+
+const clientApprovalSchema = z.object({
+  status: z.enum(["APPROVED", "CHANGES_REQUESTED"]),
+  reviewNote: z.string().trim().max(1000).optional()
+});
+
+projectsRouter.patch("/:projectId/client-approval", requireRoles(Role.CLIENT), async (req, res, next) => {
+  try {
+    const projectId = z.string().min(1).max(30).safeParse(req.params.projectId);
+    const parsed = clientApprovalSchema.safeParse(req.body);
+    if (!projectId.success || !parsed.success) return res.status(400).json({ error: "Invalid client approval response" });
+    const project = await prisma.project.findFirst({
+      where: { id: projectId.data, sourceLead: { is: { createdByUserId: req.auth!.userId } } },
+      select: { id: true, status: true, tasks: { select: { deliveryStatus: true } } }
+    });
+    if (!project) return res.status(404).json({ error: "Project not found" });
+    if (project.status !== ProjectStatus.REVIEW) return res.status(409).json({ error: "This project is not awaiting your final review" });
+    if (project.tasks.length === 0 || project.tasks.some(task => task.deliveryStatus !== "APPROVED")) {
+      return res.status(409).json({ error: "All assigned task deliveries must be approved by HookLab before client review" });
+    }
+    const approved = parsed.data.status === "APPROVED";
+    const updated = await prisma.project.updateMany({
+      where: { id: project.id, status: ProjectStatus.REVIEW, sourceLead: { is: { createdByUserId: req.auth!.userId } } },
+      data: {
+        clientApprovalStatus: parsed.data.status,
+        clientReviewNote: parsed.data.reviewNote?.trim() || null,
+        clientApprovedAt: approved ? new Date() : null,
+        status: approved ? ProjectStatus.COMPLETED : ProjectStatus.ACTIVE
+      }
+    });
+    if (!updated.count) return res.status(409).json({ error: "Project review state changed. Refresh and try again." });
+    return res.json({ project: { id: project.id, status: approved ? ProjectStatus.COMPLETED : ProjectStatus.ACTIVE, clientApprovalStatus: parsed.data.status, clientReviewNote: parsed.data.reviewNote?.trim() || null } });
   } catch (error) { return next(error); }
 });
