@@ -10,10 +10,13 @@ messagesRouter.use(requireAuth);
 async function accessibleProject(projectId: string, userId: string, role: Role, organizationId: string) {
   const project = await prisma.project.findUnique({
     where: { id: projectId },
-    select: { id: true, organizationId: true, sourceLead: { select: { assignedCreatorId: true } } }
+    select: { id: true, organizationId: true, sourceLead: { select: { assignedCreatorId: true, createdByUserId: true } } }
   });
   if (!project) return null;
 
+  if (role === Role.CLIENT) {
+    return project.organizationId === organizationId || project.sourceLead?.createdByUserId === userId ? project : null;
+  }
   if (role !== Role.CREATOR) {
     return project.organizationId === organizationId ? project : null;
   }
