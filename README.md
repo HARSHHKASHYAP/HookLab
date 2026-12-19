@@ -18,7 +18,7 @@ HookLab is a creative-services and creator-operations platform being built in pr
 | Marketing website | Static preview published on GitHub Pages |
 | API and database | Node.js, Express, TypeScript, Prisma and PostgreSQL; deployment must be checked in Render |
 | Authentication | Email/password, bcrypt password hashes, signed JWTs and role-aware access |
-| Workspace | Client, Creator, Staff and Admin role-aware views |
+| Workspace | Client, Creator, Staff and Admin role-aware views; preconfigured live API URL |
 | Agency and Client Portal | Enquiries, briefs, projects, milestones, assigned tasks and project conversations |
 | Creator Marketplace | Creator profiles, opt-in public directory, brief assignment and creator enquiry workflow |
 | Creator finance | Internal earnings ledger and status tracking; no money transfer |
@@ -29,7 +29,7 @@ HookLab is a creative-services and creator-operations platform being built in pr
 | Business Network | Public creator discovery; brand/agency profiles and direct collaboration marketplace still need expansion |
 | Admin HQ | User, enquiry, project, billing, finance and activity views |
 | AI course videos | Six planned intro videos; generation is waiting for Canva AI limit reset |
-| Automated social publishing, payment collection, private file uploads and external AI generation | Not implemented |
+| Privacy and Terms | Published at `/privacy.html` and `/terms.html`, linked in the public footer |\n| Automated social publishing, payment collection, private file uploads and external AI generation | Not implemented |
 
 ## Development checks
 
@@ -68,7 +68,7 @@ The built-in Node test suite covers project access, invoice settlement, delivery
 
 ## Production scope and safety
 
-The current platform is an MVP foundation, not a completed security audit or a fully automated agency. Social publishing is manual, invoice payments are recorded manually, and creator earnings are an internal ledger. Before accepting substantial real-customer data, verify durable backups, monitoring and alerts, email verification, password reset/session revocation, public-form abuse protection, privacy/terms pages and an incident-response process.
+The current platform is an MVP foundation, not a completed security audit or a fully automated agency. Social publishing is manual, invoice payments are recorded manually, and creator earnings are an internal ledger. Before accepting substantial real-customer data, verify durable backups, monitoring and alerts, email verification, password reset/session revocation, public-form abuse protection, incident-response process.
 
 ## Repository layout
 
