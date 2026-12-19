@@ -290,6 +290,21 @@ test("API integration: health, registration, login and role boundaries", { skip:
     });
     assert.equal(creatorCannotUpdateUnassignedLead.status, 404);
 
+    const completedProject = await db.project.create({
+      data: { name: "Completed project task lock", organizationId: registered.organization.id, status: "COMPLETED" },
+      select: { id: true }
+    });
+    const completedTask = await db.task.create({
+      data: { projectId: completedProject.id, assignedCreatorId: creatorProfile.id, title: "Locked completed task" },
+      select: { id: true }
+    });
+    const creatorCannotChangeCompletedTask = await request("/api/projects/tasks/assigned/" + completedTask.id, {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + creator.token, "content-type": "application/json" },
+      body: JSON.stringify({ status: "IN_PROGRESS" })
+    });
+    assert.equal(creatorCannotChangeCompletedTask.status, 404);
+
     const closedLead = await db.lead.create({
       data: {
         name: "Closed enquiry",
