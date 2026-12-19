@@ -9,6 +9,7 @@ export function validateContentTransition(
   nextStatus: string,
   hasScheduledAt: boolean
 ): "APPROVE_BEFORE_SCHEDULING" | "SCHEDULE_DATE_REQUIRED" | "APPROVE_AND_SCHEDULE_BEFORE_PUBLISH" | null {
+  if (currentStatus === nextStatus) return null;
   if (nextStatus === "SCHEDULED") {
     if (currentStatus !== "APPROVED") return "APPROVE_BEFORE_SCHEDULING";
     if (!hasScheduledAt) return "SCHEDULE_DATE_REQUIRED";
