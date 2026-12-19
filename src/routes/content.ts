@@ -57,13 +57,13 @@ contentRouter.patch("/:postId", async (req, res, next) => {
     if (!existing) return res.status(404).json({ error: "Content item not found" });
     const data = parsed.data;
     if (req.auth!.role === Role.CLIENT) {
-      if (existing.status !== ContentStatus.IN_REVIEW || !data.status || ![ContentStatus.APPROVED, ContentStatus.REJECTED].includes(data.status)) {
+      if (existing.status !== ContentStatus.IN_REVIEW || !data.status || data.status !== ContentStatus.APPROVED && data.status !== ContentStatus.REJECTED) {
         return res.status(403).json({ error: "Clients can only approve or request changes on items awaiting review" });
       }
       const post = await prisma.contentPost.update({ where: { id: existing.id }, data: { status: data.status, reviewNote: data.reviewNote ?? null }, select: { id: true, status: true, reviewNote: true, updatedAt: true } });
       return res.json({ post });
     }
-    if (![Role.ADMIN, Role.STAFF].includes(req.auth!.role)) return res.status(403).json({ error: "Not allowed" });
+    if (req.auth!.role !== Role.ADMIN && req.auth!.role !== Role.STAFF) return res.status(403).json({ error: "Not allowed" });
     const nextStatus = data.status ?? existing.status;
     if (nextStatus === ContentStatus.SCHEDULED && !(data.scheduledAt || existing.scheduledAt)) return res.status(400).json({ error: "Add a scheduled date before scheduling" });
     const post = await prisma.contentPost.update({
