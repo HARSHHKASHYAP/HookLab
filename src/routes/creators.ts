@@ -12,8 +12,7 @@ const profileSchema = z.object({
   portfolioUrl: z.string().url().max(500).nullable().optional(),
   instagramHandle: z.string().trim().max(50).regex(/^@?[a-zA-Z0-9._]*$/).nullable().optional(),
   city: z.string().trim().max(100).nullable().optional(),
-  isAvailable: z.boolean().optional(),
-  isPublic: z.boolean().optional()
+  isAvailable: z.boolean().optional()
 }).refine(data => Object.keys(data).length > 0, { message: "Provide at least one profile field" });
 
 creatorsRouter.get("/public", async (req, res, next) => {
@@ -26,6 +25,25 @@ creatorsRouter.get("/public", async (req, res, next) => {
       select: { id: true, bio: true, skills: true, portfolioUrl: true, instagramHandle: true, city: true, isAvailable: true, user: { select: { name: true } } }
     });
     return res.json({ creators });
+  } catch (error) { return next(error); }
+});
+
+
+creatorsRouter.patch("/:creatorId/publication", requireAuth, requireRoles(Role.ADMIN), async (req, res, next) => {
+  try {
+    const creatorId = z.string().min(1).max(30).safeParse(req.params.creatorId);
+    const parsed = z.object({ isPublic: z.boolean() }).safeParse(req.body);
+    if (!creatorId.success || !parsed.success) return res.status(400).json({ error: "Invalid creator publication update" });
+    const updated = await prisma.creatorProfile.updateMany({
+      where: { id: creatorId.data },
+      data: { isPublic: parsed.data.isPublic }
+    });
+    if (!updated.count) return res.status(404).json({ error: "Creator profile not found" });
+    const profile = await prisma.creatorProfile.findUnique({
+      where: { id: creatorId.data },
+      select: { id: true, isPublic: true, isAvailable: true }
+    });
+    return res.json({ profile });
   } catch (error) { return next(error); }
 });
 
