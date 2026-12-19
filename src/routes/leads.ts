@@ -115,7 +115,7 @@ leadsRouter.post("/:leadId/convert", requireAuth, requireRoles(Role.ADMIN, Role.
       const project = await tx.project.create({
         data: {
           name: [lead.brand, lead.service || "HookLab project"].filter(Boolean).join(" — ").slice(0, 120),
-          description: [lead.message, "Client contact: " + lead.name, "Phone: " + lead.phone, lead.email ? "Email: " + lead.email : ""].filter(Boolean).join("\\n"),
+          description: [lead.message, "Client contact: " + lead.name, "Phone: " + lead.phone, lead.email ? "Email: " + lead.email : ""].filter(Boolean).join("\n"),
           organizationId: req.auth!.organizationId
         },
         select: { id: true, name: true, status: true }
