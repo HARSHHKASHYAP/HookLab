@@ -3,6 +3,7 @@ import { MilestoneStatus, ProjectStatus, Role } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { requireAuth, requireRoles } from "../middleware/auth";
+import { getDeliveryReviewUpdate, validateClientFinalReview } from "../lib/project-workflow";
 
 export const projectsRouter = Router();
 
@@ -208,7 +209,11 @@ projectsRouter.patch("/:projectId/tasks/:taskId/review", requireRoles(Role.ADMIN
     if (!projectId.success || !taskId.success || !parsed.success) return res.status(400).json({ error: "Invalid delivery review" });
     const project = await prisma.project.findFirst({ where: { id: projectId.data, organizationId: req.auth!.organizationId }, select: { id: true } });
     if (!project) return res.status(404).json({ error: "Project not found" });
-    const updated = await prisma.task.updateMany({ where: { id: taskId.data, projectId: project.id, deliveryStatus: "IN_REVIEW" }, data: { deliveryStatus: parsed.data.status, reviewNote: parsed.data.reviewNote || null, reviewedAt: new Date(), ...(parsed.data.status === "APPROVED" ? { status: "DONE" as const } : { status: "IN_PROGRESS" as const }) } });
+    const taskState = await prisma.task.findFirst({ where: { id: taskId.data, projectId: project.id }, select: { deliveryStatus: true } });
+    if (!taskState) return res.status(404).json({ error: "Pending delivery not found" });
+    const review = getDeliveryReviewUpdate(taskState.deliveryStatus, parsed.data.status);
+    if (!review.ok) return res.status(404).json({ error: "Pending delivery not found" });
+    const updated = await prisma.task.updateMany({ where: { id: taskId.data, projectId: project.id, deliveryStatus: "IN_REVIEW" }, data: { deliveryStatus: review.deliveryStatus, reviewNote: parsed.data.reviewNote || null, reviewedAt: new Date(), status: review.taskStatus } });
     if (!updated.count) return res.status(404).json({ error: "Pending delivery not found" });
     const task = await prisma.task.findUnique({ where: { id: taskId.data }, select: { id: true, deliveryStatus: true, reviewNote: true, reviewedAt: true, status: true } });
     return res.json({ task });
@@ -243,9 +248,12 @@ projectsRouter.patch("/:projectId/client-approval", requireRoles(Role.CLIENT), a
       select: { id: true, status: true, tasks: { select: { deliveryStatus: true } } }
     });
     if (!project) return res.status(404).json({ error: "Project not found" });
-    if (project.status !== ProjectStatus.REVIEW) return res.status(409).json({ error: "This project is not awaiting your final review" });
-    if (project.tasks.length === 0 || project.tasks.some(task => task.deliveryStatus !== "APPROVED")) {
-      return res.status(409).json({ error: "All assigned task deliveries must be approved by HookLab before client review" });
+    const reviewEligibility = validateClientFinalReview(project.status, project.tasks.map(task => task.deliveryStatus));
+    if (!reviewEligibility.ok) {
+      const message = reviewEligibility.error === "NOT_IN_REVIEW"
+        ? "This project is not awaiting your final review"
+        : "All assigned task deliveries must be approved by HookLab before client review";
+      return res.status(409).json({ error: message });
     }
     const approved = parsed.data.status === "APPROVED";
     const accepted = await prisma.$transaction(async tx => {
