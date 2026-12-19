@@ -54,6 +54,7 @@ model User {
   creatorProfile CreatorProfile?
   createdLeads Lead[] @relation("LeadCreator")
   projectMessages ProjectMessage[]
+  authoredContentPosts ContentPost[]
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 }
@@ -64,6 +65,7 @@ model Organization {
   memberships Membership[]
   leads       Lead[]
   projects    Project[]
+  contentPosts ContentPost[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 }
@@ -201,6 +203,15 @@ model CreatorEarning {
 }
 
 
+enum ContentStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+  REJECTED
+}
+
 enum InvoiceStatus {
   DRAFT
   SENT
@@ -250,4 +261,28 @@ model ProjectMessage {
 
   @@index([projectId, createdAt])
   @@index([authorUserId, createdAt])
+}
+
+
+model ContentPost {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdByUserId String
+  createdBy      User          @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  title          String        @db.VarChar(160)
+  platform       String        @db.VarChar(30)
+  format         String        @db.VarChar(30)
+  campaign       String?       @db.VarChar(120)
+  caption        String        @db.VarChar(5000)
+  assetUrl       String?       @db.VarChar(2000)
+  scheduledAt    DateTime?
+  publishedAt    DateTime?
+  status         ContentStatus @default(DRAFT)
+  reviewNote     String?       @db.VarChar(1000)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([organizationId, scheduledAt])
+  @@index([organizationId, status, updatedAt])
 }
