@@ -18,7 +18,12 @@ const invoiceSelect = {
 billingRouter.get("/", requireRoles(Role.ADMIN, Role.CLIENT), async (req, res, next) => {
   try {
     const invoices = await prisma.invoice.findMany({
-      where: { project: { organizationId: req.auth!.organizationId } },
+      where: req.auth!.role === Role.CLIENT
+        ? { project: { OR: [
+            { organizationId: req.auth!.organizationId },
+            { sourceLead: { is: { createdByUserId: req.auth!.userId } } }
+          ] } }
+        : { project: { organizationId: req.auth!.organizationId } },
       orderBy: { createdAt: "desc" }, take: 200, select: invoiceSelect
     });
     const now = Date.now();
