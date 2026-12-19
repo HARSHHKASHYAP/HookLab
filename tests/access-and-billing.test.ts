@@ -77,3 +77,20 @@ test("creator earning split uses integer paise and bounded fee basis points", ()
   assert.equal(calculateCreatorEarning(1000, 10001), null);
   assert.equal(calculateCreatorEarning(1.5, 100), null);
 });
+
+import { canClientReviewContent, validateContentTransition } from "../src/lib/content-workflow";
+
+test("clients can only review content currently awaiting review", () => {
+  assert.equal(canClientReviewContent("IN_REVIEW", "APPROVED"), true);
+  assert.equal(canClientReviewContent("IN_REVIEW", "REJECTED"), true);
+  assert.equal(canClientReviewContent("DRAFT", "APPROVED"), false);
+  assert.equal(canClientReviewContent("PUBLISHED", "REJECTED"), false);
+});
+
+test("content must be approved and scheduled before publication", () => {
+  assert.equal(validateContentTransition("DRAFT", "SCHEDULED", true), "APPROVE_BEFORE_SCHEDULING");
+  assert.equal(validateContentTransition("APPROVED", "SCHEDULED", false), "SCHEDULE_DATE_REQUIRED");
+  assert.equal(validateContentTransition("APPROVED", "SCHEDULED", true), null);
+  assert.equal(validateContentTransition("APPROVED", "PUBLISHED", true), "APPROVE_AND_SCHEDULE_BEFORE_PUBLISH");
+  assert.equal(validateContentTransition("SCHEDULED", "PUBLISHED", true), null);
+});
