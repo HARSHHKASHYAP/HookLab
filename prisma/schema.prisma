@@ -116,6 +116,7 @@ model Project {
   milestones     Milestone[]
   tasks          Task[]
   creatorEarnings CreatorEarning[]
+  invoices       Invoice[]
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -195,4 +196,42 @@ model CreatorEarning {
 
   @@index([creatorProfileId, status, createdAt])
   @@index([projectId])
+}
+
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PARTIALLY_PAID
+  PAID
+}
+
+model Invoice {
+  id               String        @id @default(cuid())
+  invoiceNumber    String        @unique
+  projectId        String
+  project          Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  amountPaise      Int
+  amountPaidPaise  Int           @default(0)
+  status           InvoiceStatus @default(DRAFT)
+  dueAt            DateTime?
+  note             String?       @db.VarChar(1000)
+  payments         InvoicePayment[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([projectId, status, createdAt])
+}
+
+model InvoicePayment {
+  id             String   @id @default(cuid())
+  invoiceId      String
+  invoice        Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amountPaise    Int
+  method         String?  @db.VarChar(40)
+  reference      String?  @db.VarChar(120)
+  paidAt         DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  @@index([invoiceId, paidAt])
 }
