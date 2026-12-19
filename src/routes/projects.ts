@@ -91,7 +91,11 @@ projectsRouter.patch("/:projectId", requireRoles(Role.ADMIN, Role.STAFF), async 
       dueAt: parsed.data.dueAt === undefined ? undefined : parsed.data.dueAt === null ? null : new Date(parsed.data.dueAt)
     };
     const updated = await prisma.project.updateMany({
-      where: { id: projectId.data, organizationId: req.auth!.organizationId },
+      where: {
+        id: projectId.data,
+        organizationId: req.auth!.organizationId,
+        ...(parsed.data.status === ProjectStatus.COMPLETED ? { clientApprovalStatus: "APPROVED" } : {})
+      },
       data
     });
     if (updated.count === 0) return res.status(404).json({ error: "Project not found" });
@@ -257,6 +261,13 @@ projectsRouter.patch("/:projectId/client-approval", requireRoles(Role.CLIENT), a
     }
     const approved = parsed.data.status === "APPROVED";
     const accepted = await prisma.$transaction(async tx => {
+      const latest = await tx.project.findFirst({
+        where: { id: project.id, status: ProjectStatus.REVIEW, sourceLead: { is: { createdByUserId: req.auth!.userId } } },
+        select: { tasks: { select: { deliveryStatus: true } } }
+      });
+      if (!latest) return false;
+      const latestEligibility = validateClientFinalReview(ProjectStatus.REVIEW, latest.tasks.map(task => task.deliveryStatus));
+      if (!latestEligibility.ok) return false;
       const updated = await tx.project.updateMany({
         where: { id: project.id, status: ProjectStatus.REVIEW, sourceLead: { is: { createdByUserId: req.auth!.userId } } },
         data: {
