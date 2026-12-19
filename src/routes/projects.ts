@@ -198,7 +198,7 @@ projectsRouter.post("/tasks/assigned/:taskId/delivery", requireRoles(Role.CREATO
     if (!taskId.success || !parsed.success) return res.status(400).json({ error: "Add a valid delivery link or note", details: parsed.success ? undefined : parsed.error.flatten() });
     const profile = await prisma.creatorProfile.findUnique({ where: { userId: req.auth!.userId }, select: { id: true } });
     if (!profile) return res.status(404).json({ error: "Assigned task not found" });
-    const updated = await prisma.task.updateMany({ where: { id: taskId.data, assignedCreatorId: profile.id }, data: { deliveryUrl: parsed.data.deliveryUrl?.trim() || null, deliveryNote: parsed.data.deliveryNote?.trim() || null, deliveryStatus: "IN_REVIEW", submittedAt: new Date(), reviewedAt: null, reviewNote: null, status: "IN_PROGRESS" } });
+    const updated = await prisma.task.updateMany({ where: { id: taskId.data, assignedCreatorId: profile.id, project: { status: { not: ProjectStatus.COMPLETED } } }, data: { deliveryUrl: parsed.data.deliveryUrl?.trim() || null, deliveryNote: parsed.data.deliveryNote?.trim() || null, deliveryStatus: "IN_REVIEW", submittedAt: new Date(), reviewedAt: null, reviewNote: null, status: "IN_PROGRESS" } });
     if (!updated.count) return res.status(404).json({ error: "Assigned task not found" });
     const task = await prisma.task.findUnique({ where: { id: taskId.data }, select: { id: true, deliveryStatus: true, submittedAt: true } });
     return res.json({ task });
