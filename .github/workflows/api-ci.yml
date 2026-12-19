@@ -29,8 +29,24 @@ on:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hooklab
+          POSTGRES_PASSWORD: hooklab
+          POSTGRES_DB: hooklab_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hooklab -d hooklab_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
-      DATABASE_URL: postgresql://hooklab:ci-placeholder@localhost:5432/hooklab_ci
+      DATABASE_URL: postgresql://hooklab:hooklab@localhost:5432/hooklab_ci
+      JWT_SECRET: hooklab-ci-integration-secret-at-least-32-characters
+      RUN_API_INTEGRATION: "true"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -44,7 +60,9 @@ jobs:
         run: npx prisma validate
       - name: Generate Prisma client
         run: npx prisma generate
-      - name: Run unit tests
+      - name: Apply database migrations
+        run: npx prisma migrate deploy
+      - name: Run unit and API integration tests
         run: npm test
       - name: Type-check
         run: npm run typecheck
