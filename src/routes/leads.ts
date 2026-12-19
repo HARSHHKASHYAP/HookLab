@@ -157,10 +157,10 @@ leadsRouter.patch("/:leadId", requireAuth, requireRoles(Role.ADMIN, Role.STAFF),
       : { organizationId: req.auth!.organizationId };
     if (parsed.data.assignedCreatorId) {
       const creator = await prisma.creatorProfile.findFirst({
-        where: { id: parsed.data.assignedCreatorId, isPublic: true },
+        where: { id: parsed.data.assignedCreatorId, isPublic: true, isAvailable: true },
         select: { id: true }
       });
-      if (!creator) return res.status(400).json({ error: "Choose a creator with a published profile" });
+      if (!creator) return res.status(400).json({ error: "Choose a published creator who is available" });
     }
     const updated = await prisma.lead.updateMany({
       where: { id: leadId, ...scope },
@@ -180,8 +180,14 @@ leadsRouter.patch("/assigned/:leadId", requireAuth, requireRoles(Role.CREATOR), 
     const leadId = Array.isArray(req.params.leadId) ? req.params.leadId[0] : req.params.leadId;
     const profile = await prisma.creatorProfile.findUnique({ where: { userId: req.auth!.userId }, select: { id: true } });
     if (!leadId || !profile) return res.status(404).json({ error: "Assigned enquiry not found" });
+    // Creators may progress an active enquiry, but cannot overwrite a
+    // terminal LOST/WON outcome or reverse an administrator's conversion.
     const updated = await prisma.lead.updateMany({
-      where: { id: leadId, assignedCreatorId: profile.id },
+      where: {
+        id: leadId,
+        assignedCreatorId: profile.id,
+        status: { in: [LeadStatus.NEW, LeadStatus.CONTACTED, LeadStatus.QUALIFIED] }
+      },
       data: { status: parsed.data.status }
     });
     if (!updated.count) return res.status(404).json({ error: "Assigned enquiry not found" });
