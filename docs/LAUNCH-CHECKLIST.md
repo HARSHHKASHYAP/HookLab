@@ -4,7 +4,8 @@ Use this checklist before announcing the MVP publicly. A successful build or log
 
 ## 1. Automated checks
 
-- [x] Latest API quality workflow passed: Prisma validation, Prisma Client generation, unit tests, TypeScript type-check, production build, workspace JavaScript syntax and Docker image build.
+- [x] Latest completed API run passed Prisma validation, Prisma Client generation, all 14 unit/integration tests, TypeScript type-check, production build and workspace JavaScript syntax.
+- [ ] Docker image build: retry required after Docker Hub returned a transient HTTP 502 while resolving the Node base image; this was an external registry error, not an application build error.
 - [x] Unit tests cover project access, invoice settlement, delivery review, client final approval, creator earning calculations and payout-state transitions, plus Social Studio review/publishing rules.
 - [x] API integration tests run against an isolated PostgreSQL service: registration/login, duplicate signup, Admin self-promotion rejection, role permissions, client project/invoice privacy and creator task/message access.
 - [x] Latest static site deployment completed successfully on GitHub Pages.
@@ -12,10 +13,11 @@ Use this checklist before announcing the MVP publicly. A successful build or log
 
 ## 2. Hosting and database
 
-- [ ] Render service is Live.
+- [x] Render service is responding; owner confirmed `/api/health/ready` returns `status: ready`.
+- [ ] Confirm the Render environment variables and deployment settings in the provider dashboard.
 - [ ] Render environment has `DATABASE_URL`, `JWT_SECRET` (32+ characters), `CORS_ORIGIN=https://harshhkashyap.github.io`, and `NODE_ENV=production`.
 - [ ] `https://hooklab-api.onrender.com/api/health` responds with status ok.
-- [ ] `https://hooklab-api.onrender.com/api/health/ready` returns status ready.
+- [x] `https://hooklab-api.onrender.com/api/health/ready` returns status ready (owner-confirmed).
 - [ ] Confirm database backups/export are possible.
 - [ ] Record the Render Free PostgreSQL expiry date in the provider dashboard and migrate before expiry.
 
@@ -55,7 +57,8 @@ After the owner has registered with the intended email, a trusted database owner
 - [ ] Email verification and password reset: not implemented.
 - [ ] Private media/file uploads and durable asset storage: not implemented.
 - [ ] Six Academy intro videos: waiting for Canva AI limit reset; do not purchase an upgrade without approval.
-- [ ] Privacy policy, terms, customer support process, monitoring and security review completed before a full commercial launch.
+- [x] Privacy policy and terms pages are published in the repository and linked from the public site footer.
+- [ ] Confirm customer-support response ownership, monitoring/alerts, backup restore and security review before full commercial launch.
 
 ## 6. Launch decision
 
