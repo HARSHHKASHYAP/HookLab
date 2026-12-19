@@ -37,6 +37,12 @@ enum MilestoneStatus {
   BLOCKED
 }
 
+enum EarningStatus {
+  PENDING
+  APPROVED
+  PAID
+}
+
 model User {
   id           String       @id @default(cuid())
   name         String
@@ -109,6 +115,7 @@ model Project {
   sourceLead     Lead?
   milestones     Milestone[]
   tasks          Task[]
+  creatorEarnings CreatorEarning[]
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -131,6 +138,7 @@ model CreatorProfile {
   updatedAt       DateTime @updatedAt
   assignedLeads   Lead[]   @relation("AssignedCreator")
   assignedTasks   Task[]   @relation("AssignedTaskCreator")
+  earnings        CreatorEarning[]
 
   @@index([isPublic, isAvailable])
   @@index([city])
@@ -168,4 +176,23 @@ model Task {
 
   @@index([projectId, sortOrder])
   @@index([assignedCreatorId, status])
+}
+
+model CreatorEarning {
+  id                String          @id @default(cuid())
+  projectId         String
+  project           Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creatorProfileId  String
+  creatorProfile    CreatorProfile  @relation(fields: [creatorProfileId], references: [id], onDelete: Restrict)
+  grossAmountPaise  Int
+  platformFeePaise  Int
+  creatorAmountPaise Int
+  status            EarningStatus   @default(PENDING)
+  note              String?         @db.VarChar(500)
+  paidAt            DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([creatorProfileId, status, createdAt])
+  @@index([projectId])
 }
