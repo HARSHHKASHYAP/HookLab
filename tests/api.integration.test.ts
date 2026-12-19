@@ -510,6 +510,12 @@ test("API integration: health, registration, login and role boundaries", { skip:
     });
     assert.equal(adminCannotChangeOtherWorkspaceUser.status, 404);
 
+    // A user can belong to multiple workspaces. Suspending one membership must not
+    // revoke access to the user's other active workspace.
+    await db.membership.create({
+      data: { userId: registered.user.id, organizationId: otherClient.organization.id, role: "CLIENT" }
+    });
+
     const adminDeactivatesWorkspaceUser = await request("/api/users/" + registered.user.id + "/status", {
       method: "PATCH",
       headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
@@ -523,6 +529,19 @@ test("API integration: health, registration, login and role boundaries", { skip:
       headers: { authorization: "Bearer " + registered.token }
     });
     assert.equal(deactivatedSession.status, 401);
+
+    const otherWorkspaceLogin = await request("/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, password })
+    });
+    assert.equal(otherWorkspaceLogin.status, 200);
+    const otherWorkspaceLoginData = await otherWorkspaceLogin.json() as { token: string; organization: { id: string } };
+    assert.equal(otherWorkspaceLoginData.organization.id, otherClient.organization.id);
+    const otherWorkspaceSession = await request("/api/auth/me", {
+      headers: { authorization: "Bearer " + otherWorkspaceLoginData.token }
+    });
+    assert.equal(otherWorkspaceSession.status, 200);
   } finally {
     await db.$disconnect();
     child.kill("SIGTERM");
