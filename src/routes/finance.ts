@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { requireAuth, requireRoles } from "../middleware/auth";
 import { calculateCreatorEarning, canRecordCreatorEarning } from "../lib/project-workflow";
+import { canTransitionCreatorEarning } from "../lib/earning-workflow";
 
 export const financeRouter = Router();
 financeRouter.use(requireAuth);
@@ -69,10 +70,10 @@ financeRouter.patch("/:earningId/status", requireRoles(Role.ADMIN), async (req, 
     const id = z.string().min(1).max(30).safeParse(req.params.earningId);
     const parsed = z.object({ status: z.nativeEnum(EarningStatus) }).safeParse(req.body);
     if (!id.success || !parsed.success) return res.status(400).json({ error: "Invalid earning status" });
-    const record = await prisma.creatorEarning.findFirst({ where: { id: id.data, project: { organizationId: req.auth!.organizationId } }, select: { id: true, status: true } });
+    const record = await prisma.creatorEarning.findFirst({ where: { id: id.data, project: { organizationId: req.auth!.organizationId } }, select: { id: true, status: true, paidAt: true } });
     if (!record) return res.status(404).json({ error: "Earning record not found" });
-    if (record.status === "PAID" && parsed.data.status !== "PAID") return res.status(400).json({ error: "Paid records cannot be reopened" });
-    const earning = await prisma.creatorEarning.update({ where: { id: record.id }, data: { status: parsed.data.status, paidAt: parsed.data.status === "PAID" ? new Date() : null }, select: { id: true, status: true, paidAt: true } });
+    if (!canTransitionCreatorEarning(record.status, parsed.data.status)) return res.status(409).json({ error: "Earnings must move from PENDING to APPROVED to PAID" });
+    const earning = await prisma.creatorEarning.update({ where: { id: record.id }, data: { status: parsed.data.status, paidAt: parsed.data.status === "PAID" ? (record.paidAt || new Date()) : null }, select: { id: true, status: true, paidAt: true } });
     return res.json({ earning });
   } catch (error) { return next(error); }
 });
