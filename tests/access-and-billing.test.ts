@@ -117,3 +117,13 @@ test("creator earnings move only from pending to approved to paid", () => {
   assert.equal(canTransitionCreatorEarning("PAID", "APPROVED"), false);
   assert.equal(canTransitionCreatorEarning("PAID", "PENDING"), false);
 });
+
+test("social content review and publishing rules prevent bypassing approval", () => {
+  assert.equal(canClientReviewContent("IN_REVIEW", "APPROVED"), true);
+  assert.equal(canClientReviewContent("DRAFT", "APPROVED"), false);
+  assert.equal(validateContentTransition("DRAFT", "SCHEDULED", true), "APPROVE_BEFORE_SCHEDULING");
+  assert.equal(validateContentTransition("APPROVED", "SCHEDULED", false), "SCHEDULE_DATE_REQUIRED");
+  assert.equal(validateContentTransition("APPROVED", "SCHEDULED", true), null);
+  assert.equal(validateContentTransition("APPROVED", "PUBLISHED", true), "APPROVE_AND_SCHEDULE_BEFORE_PUBLISH");
+  assert.equal(validateContentTransition("SCHEDULED", "PUBLISHED", true), null);
+});
