@@ -460,6 +460,22 @@ test("API integration: health, registration, login and role boundaries", { skip:
       { expiresIn: "2h", issuer: "hooklab-api", audience: "hooklab-app" }
     );
 
+    const completedProjectForAdmin = await db.project.create({
+      data: {
+        name: "Approved completed project cannot reopen",
+        organizationId: registered.organization.id,
+        status: "COMPLETED",
+        clientApprovalStatus: "APPROVED"
+      },
+      select: { id: true }
+    });
+    const adminCannotReopenCompletedProject = await request("/api/projects/" + completedProjectForAdmin.id, {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
+      body: JSON.stringify({ status: "ACTIVE" })
+    });
+    assert.equal(adminCannotReopenCompletedProject.status, 409);
+
     const adminUsersResponse = await request("/api/users", {
       headers: { authorization: "Bearer " + adminToken }
     });
