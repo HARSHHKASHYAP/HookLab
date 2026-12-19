@@ -45,6 +45,13 @@ financeRouter.post("/", requireRoles(Role.ADMIN), async (req, res, next) => {
     if (!project) return res.status(404).json({ error: "Project not found" });
     const creator = await prisma.creatorProfile.findUnique({ where: { id: parsed.data.creatorProfileId }, select: { id: true } });
     if (!creator) return res.status(404).json({ error: "Creator not found" });
+    // Earnings may only be recorded for a creator who has actually been assigned
+    // at least one task on this project; this prevents cross-project ledger entries.
+    const assignment = await prisma.task.findFirst({
+      where: { projectId: project.id, assignedCreatorId: creator.id },
+      select: { id: true }
+    });
+    if (!assignment) return res.status(400).json({ error: "Creator must be assigned to a project task before earnings can be recorded" });
     const platformFeePaise = Math.round(parsed.data.grossAmountPaise * parsed.data.platformFeeBps / 10000);
     const creatorAmountPaise = parsed.data.grossAmountPaise - platformFeePaise;
     const earning = await prisma.creatorEarning.create({
