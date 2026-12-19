@@ -37,9 +37,9 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     // workspace memberships cannot continue using an otherwise-valid JWT.
     const membership = await prisma.membership.findUnique({
       where: { userId_organizationId: { userId: decoded.userId, organizationId: decoded.organizationId } },
-      select: { role: true, user: { select: { isActive: true } } }
+      select: { role: true, isActive: true, user: { select: { isActive: true } } }
     });
-    if (!membership || !membership.user.isActive || membership.role !== decoded.role) {
+    if (!membership || !membership.isActive || !membership.user.isActive || membership.role !== decoded.role) {
       return res.status(401).json({ error: "Session is no longer active" });
     }
 
