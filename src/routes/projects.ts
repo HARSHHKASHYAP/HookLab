@@ -125,8 +125,9 @@ projectsRouter.post("/:projectId/milestones", requireRoles(Role.ADMIN, Role.STAF
     const projectId = z.string().min(1).max(30).safeParse(req.params.projectId);
     const parsed = createMilestoneSchema.safeParse(req.body);
     if (!projectId.success || !parsed.success) return res.status(400).json({ error: "Invalid milestone details" });
-    const project = await prisma.project.findFirst({ where: { id: projectId.data, organizationId: req.auth!.organizationId }, select: { id: true } });
+    const project = await prisma.project.findFirst({ where: { id: projectId.data, organizationId: req.auth!.organizationId }, select: { id: true, status: true } });
     if (!project) return res.status(404).json({ error: "Project not found" });
+    if (project.status === ProjectStatus.COMPLETED) return res.status(409).json({ error: "Completed projects are locked" });
     const count = await prisma.milestone.count({ where: { projectId: project.id } });
     const milestone = await prisma.milestone.create({ data: { projectId: project.id, title: parsed.data.title, description: parsed.data.description, dueAt: parsed.data.dueAt ? new Date(parsed.data.dueAt) : null, sortOrder: count }, select: { id: true, title: true, description: true, status: true, dueAt: true, sortOrder: true } });
     return res.status(201).json({ milestone });
@@ -138,8 +139,9 @@ projectsRouter.patch("/:projectId/milestones/:milestoneId", requireRoles(Role.AD
     const milestoneId = z.string().min(1).max(30).safeParse(req.params.milestoneId);
     const parsed = updateMilestoneSchema.safeParse(req.body);
     if (!projectId.success || !milestoneId.success || !parsed.success) return res.status(400).json({ error: "Invalid milestone update" });
-    const project = await prisma.project.findFirst({ where: { id: projectId.data, organizationId: req.auth!.organizationId }, select: { id: true } });
+    const project = await prisma.project.findFirst({ where: { id: projectId.data, organizationId: req.auth!.organizationId }, select: { id: true, status: true } });
     if (!project) return res.status(404).json({ error: "Project not found" });
+    if (project.status === ProjectStatus.COMPLETED) return res.status(409).json({ error: "Completed projects are locked" });
     const data = { ...parsed.data, dueAt: parsed.data.dueAt === undefined ? undefined : parsed.data.dueAt === null ? null : new Date(parsed.data.dueAt) };
     const updated = await prisma.milestone.updateMany({ where: { id: milestoneId.data, projectId: project.id }, data });
     if (!updated.count) return res.status(404).json({ error: "Milestone not found" });
