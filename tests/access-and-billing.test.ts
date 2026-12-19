@@ -92,6 +92,7 @@ test("content must be approved and scheduled before publication", () => {
   assert.equal(validateContentTransition("APPROVED", "SCHEDULED", false), "SCHEDULE_DATE_REQUIRED");
   assert.equal(validateContentTransition("APPROVED", "SCHEDULED", true), null);
   assert.equal(validateContentTransition("APPROVED", "PUBLISHED", true), "APPROVE_AND_SCHEDULE_BEFORE_PUBLISH");
+  assert.equal(validateContentTransition("SCHEDULED", "SCHEDULED", true), null);
   assert.equal(validateContentTransition("SCHEDULED", "PUBLISHED", true), null);
 });
 
