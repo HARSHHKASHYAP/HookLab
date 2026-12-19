@@ -35,6 +35,8 @@ After the owner has registered with the intended email, a trusted database owner
 - [ ] Admin can see unassigned public enquiries; Client cannot.
 - [ ] Admin can assign and unassign creators without changing lead ownership or exposing another organization’s records.
 - [ ] Admin can convert an enquiry into a project; the project appears in Projects and the enquiry is marked WON.
+- [ ] Admin/Staff can add milestones with deadlines and update milestone status.
+- [ ] Project progress percentage updates from completed milestones; clients can view progress.
 - [ ] Converting the same enquiry again does not create a duplicate project.
 - [ ] Invalid login, missing fields and unauthorised requests fail safely.
 - [ ] Test records are clearly identified and removed where appropriate before public promotion.
