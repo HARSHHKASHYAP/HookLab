@@ -53,6 +53,7 @@ model User {
   memberships Membership[]
   creatorProfile CreatorProfile?
   createdLeads Lead[] @relation("LeadCreator")
+  projectMessages ProjectMessage[]
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 }
@@ -117,6 +118,7 @@ model Project {
   tasks          Task[]
   creatorEarnings CreatorEarning[]
   invoices       Invoice[]
+  messages       ProjectMessage[]
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -234,4 +236,18 @@ model InvoicePayment {
   createdAt      DateTime @default(now())
 
   @@index([invoiceId, paidAt])
+}
+
+
+model ProjectMessage {
+  id           String   @id @default(cuid())
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  authorUserId String
+  author       User     @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
+  content      String   @db.VarChar(2000)
+  createdAt    DateTime @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([authorUserId, createdAt])
 }
