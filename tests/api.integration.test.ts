@@ -17,6 +17,7 @@ test("API integration: health, registration, login and role boundaries", { skip:
     env: {
       ...process.env,
       PORT: String(port),
+      AUTH_RATE_LIMIT: "100",
       JWT_SECRET: secret,
       CORS_ORIGIN: "http://localhost"
     },
