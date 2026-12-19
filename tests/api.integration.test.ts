@@ -244,6 +244,126 @@ test("API integration: health, registration, login and role boundaries", { skip:
       headers: { authorization: "Bearer " + creator.token }
     });
     assert.equal(creatorOtherMessages.status, 404);
+
+    const ownDraft = await db.contentPost.create({
+      data: {
+        organizationId: registered.organization.id,
+        createdByUserId: registered.user.id,
+        title: "Client A internal draft",
+        platform: "INSTAGRAM",
+        format: "REEL",
+        caption: "Draft copy",
+        status: "DRAFT"
+      },
+      select: { id: true }
+    });
+    const ownReviewPost = await db.contentPost.create({
+      data: {
+        organizationId: registered.organization.id,
+        createdByUserId: registered.user.id,
+        title: "Client A review post",
+        platform: "INSTAGRAM",
+        format: "REEL",
+        caption: "Review this copy",
+        status: "IN_REVIEW"
+      },
+      select: { id: true }
+    });
+    const otherReviewPost = await db.contentPost.create({
+      data: {
+        organizationId: otherClient.organization.id,
+        createdByUserId: otherClient.user.id,
+        title: "Client B review post",
+        platform: "YOUTUBE",
+        format: "SHORT",
+        caption: "Other workspace content",
+        status: "IN_REVIEW"
+      },
+      select: { id: true }
+    });
+
+    const clientContentResponse = await request("/api/content", {
+      headers: { authorization: "Bearer " + registered.token }
+    });
+    assert.equal(clientContentResponse.status, 200);
+    const clientContent = await clientContentResponse.json() as { posts: Array<{ id: string }> };
+    assert.ok(clientContent.posts.some(post => post.id === ownReviewPost.id));
+    assert.ok(!clientContent.posts.some(post => post.id === ownDraft.id));
+    assert.ok(!clientContent.posts.some(post => post.id === otherReviewPost.id));
+
+    const clientBContentResponse = await request("/api/content", {
+      headers: { authorization: "Bearer " + otherClient.token }
+    });
+    const clientBContent = await clientBContentResponse.json() as { posts: Array<{ id: string }> };
+    assert.ok(clientBContent.posts.some(post => post.id === otherReviewPost.id));
+    assert.ok(!clientBContent.posts.some(post => post.id === ownReviewPost.id));
+
+    const approveReviewPost = await request("/api/content/" + ownReviewPost.id, {
+      method: "PATCH",
+      headers: {
+        authorization: "Bearer " + registered.token,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ status: "APPROVED" })
+    });
+    assert.equal(approveReviewPost.status, 200);
+
+    const approveDraft = await request("/api/content/" + ownDraft.id, {
+      method: "PATCH",
+      headers: {
+        authorization: "Bearer " + registered.token,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ status: "APPROVED" })
+    });
+    assert.equal(approveDraft.status, 403);
+
+    const creatorContent = await request("/api/content", {
+      headers: { authorization: "Bearer " + creator.token }
+    });
+    assert.equal(creatorContent.status, 403);
+
+    const academyResponse = await request("/api/academy", {
+      headers: { authorization: "Bearer " + registered.token }
+    });
+    assert.equal(academyResponse.status, 200);
+    const academy = await academyResponse.json() as { courses: Array<{ id: string; lessons: number; enrollment: null | { completedLessons: number } }> };
+    assert.ok(academy.courses.some(course => course.id === "creator-foundations" && course.lessons === 6));
+
+    const enroll = await request("/api/academy/creator-foundations/enroll", {
+      method: "POST",
+      headers: { authorization: "Bearer " + registered.token }
+    });
+    assert.equal(enroll.status, 200);
+
+    const progress = await request("/api/academy/creator-foundations/progress", {
+      method: "PATCH",
+      headers: {
+        authorization: "Bearer " + registered.token,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ completedLessons: 2 })
+    });
+    assert.equal(progress.status, 200);
+    const progressData = await progress.json() as { enrollment: { completedLessons: number } };
+    assert.equal(progressData.enrollment.completedLessons, 2);
+
+    const excessiveProgress = await request("/api/academy/creator-foundations/progress", {
+      method: "PATCH",
+      headers: {
+        authorization: "Bearer " + registered.token,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ completedLessons: 7 })
+    });
+    assert.equal(excessiveProgress.status, 400);
+
+    const otherAcademyResponse = await request("/api/academy", {
+      headers: { authorization: "Bearer " + otherClient.token }
+    });
+    const otherAcademy = await otherAcademyResponse.json() as { courses: Array<{ id: string; enrollment: null | { completedLessons: number } }> };
+    const otherEnrollment = otherAcademy.courses.find(course => course.id === "creator-foundations")?.enrollment;
+    assert.equal(otherEnrollment, null);
   } finally {
     await db.$disconnect();
     child.kill("SIGTERM");
