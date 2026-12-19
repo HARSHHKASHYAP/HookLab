@@ -22,10 +22,14 @@ const createSchema = z.object({
 const updateSchema = createSchema.partial().extend({ reviewNote: z.string().trim().max(1000).nullable().optional() })
   .refine(v => Object.keys(v).length > 0, { message: "Provide at least one field" });
 
-contentRouter.get("/", async (req, res, next) => {
+contentRouter.get("/", requireRoles(Role.ADMIN, Role.STAFF, Role.CLIENT), async (req, res, next) => {
   try {
+    // Drafts are internal working material. Clients only see content shared for review or beyond.
     const posts = await prisma.contentPost.findMany({
-      where: { organizationId: req.auth!.organizationId },
+      where: {
+        organizationId: req.auth!.organizationId,
+        ...(req.auth!.role === Role.CLIENT ? { status: { not: ContentStatus.DRAFT } } : {})
+      },
       orderBy: [{ scheduledAt: "asc" }, { updatedAt: "desc" }],
       take: 200,
       select: { id: true, title: true, platform: true, format: true, campaign: true, caption: true, assetUrl: true, scheduledAt: true, publishedAt: true, status: true, reviewNote: true, createdAt: true, updatedAt: true, createdBy: { select: { name: true } } }
