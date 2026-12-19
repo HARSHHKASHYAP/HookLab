@@ -38,3 +38,42 @@ test("invoice payment calculates partial and full settlement in paise", () => {
   assert.deepEqual(calculateInvoicePayment(10000, 0, 2500, false), { ok: true, amountPaidPaise: 2500, status: "PARTIALLY_PAID" });
   assert.deepEqual(calculateInvoicePayment(10000, 7500, 2500, false), { ok: true, amountPaidPaise: 10000, status: "PAID" });
 });
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  calculateCreatorEarning,
+  canRecordCreatorEarning,
+  getDeliveryReviewUpdate,
+  validateClientFinalReview
+} from "../src/lib/project-workflow";
+
+test("delivery review only updates work that is awaiting review", () => {
+  assert.deepEqual(getDeliveryReviewUpdate("IN_REVIEW", "APPROVED"), {
+    ok: true, deliveryStatus: "APPROVED", taskStatus: "DONE"
+  });
+  assert.deepEqual(getDeliveryReviewUpdate("IN_REVIEW", "CHANGES_REQUESTED"), {
+    ok: true, deliveryStatus: "CHANGES_REQUESTED", taskStatus: "IN_PROGRESS"
+  });
+  assert.deepEqual(getDeliveryReviewUpdate("PENDING", "APPROVED"), { ok: false, error: "NOT_PENDING" });
+});
+
+test("client final review requires REVIEW state and all task deliveries approved", () => {
+  assert.deepEqual(validateClientFinalReview("ACTIVE", ["APPROVED"]), { ok: false, error: "NOT_IN_REVIEW" });
+  assert.deepEqual(validateClientFinalReview("REVIEW", []), { ok: false, error: "NO_TASKS" });
+  assert.deepEqual(validateClientFinalReview("REVIEW", ["APPROVED", "IN_REVIEW"]), { ok: false, error: "DELIVERIES_NOT_APPROVED" });
+  assert.deepEqual(validateClientFinalReview("REVIEW", ["APPROVED", "APPROVED"]), { ok: true });
+});
+
+test("creator earnings require an assigned task", () => {
+  assert.equal(canRecordCreatorEarning(true), true);
+  assert.equal(canRecordCreatorEarning(false), false);
+});
+
+test("creator earning split uses integer paise and bounded fee basis points", () => {
+  assert.deepEqual(calculateCreatorEarning(10001, 1000), { platformFeePaise: 1000, creatorAmountPaise: 9001 });
+  assert.deepEqual(calculateCreatorEarning(10000, 10000), { platformFeePaise: 10000, creatorAmountPaise: 0 });
+  assert.equal(calculateCreatorEarning(0, 100), null);
+  assert.equal(calculateCreatorEarning(1000, 10001), null);
+  assert.equal(calculateCreatorEarning(1.5, 100), null);
+});
