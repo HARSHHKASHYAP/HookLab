@@ -31,6 +31,23 @@ HookLab is a creative-services and creator-operations platform being built in pr
 | AI course videos | Six planned intro videos; generation is waiting for Canva AI limit reset |
 | Automated social publishing, payment collection, private file uploads and external AI generation | Not implemented |
 
+## Development checks
+
+Run these checks before merging API or workspace changes:
+
+```bash
+npm install
+npx prisma validate
+npx prisma generate
+npm test
+npm run typecheck
+npm run build
+node --check app/api.js
+docker build -t hooklab-api:local .
+```
+
+The built-in Node test suite covers project access, invoice settlement, delivery review, client final approval, creator earning calculations and payout-state transitions, plus Social Studio approval and publishing rules. GitHub Actions runs these checks on relevant changes.
+
 ## Deployment and launch checks
 
 1. Confirm the Render service is Live and its environment has `DATABASE_URL`, a strong `JWT_SECRET` (32+ characters), `CORS_ORIGIN=https://harshhkashyap.github.io`, and `NODE_ENV=production`.
