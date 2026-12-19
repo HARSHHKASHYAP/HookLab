@@ -33,7 +33,7 @@ financeRouter.get("/", requireRoles(Role.ADMIN), async (req, res, next) => {
 const createSchema = z.object({
   projectId: z.string().min(1).max(30),
   creatorProfileId: z.string().min(1).max(30),
-  grossAmountPaise: z.number().int().min(1).max(100000000000),
+  grossAmountPaise: z.number().int().min(1).max(2000000000),
   platformFeeBps: z.number().int().min(0).max(10000),
   note: z.string().trim().max(500).optional()
 });
