@@ -2,51 +2,59 @@
 
 Use this checklist before announcing the MVP publicly. A successful build or login alone does not prove every feature works.
 
-## 1. Hosting and database
+## 1. Automated checks
+
+- [x] Latest API quality workflow passed: Prisma validation, Prisma Client generation, TypeScript type-check, production build, workspace JavaScript syntax and Docker image build.
+- [ ] Add and run automated API integration tests against an isolated test database.
+- [ ] Verify the latest static site is published and the public workspace loads.
+
+## 2. Hosting and database
 
 - [ ] Render service is Live.
 - [ ] Render environment has `DATABASE_URL`, `JWT_SECRET` (32+ characters), `CORS_ORIGIN=https://harshhkashyap.github.io`, and `NODE_ENV=production`.
-- [ ] `https://hooklab-api.onrender.com/api/health/ready` returns `status: ready`.
+- [ ] `https://hooklab-api.onrender.com/api/health` responds with status ok.
+- [ ] `https://hooklab-api.onrender.com/api/health/ready` returns status ready.
 - [ ] Confirm database backups/export are possible.
-- [ ] Record the Render Free PostgreSQL expiry date in the provider dashboard and migrate before expiry. Do not assume the free database is permanent.
+- [ ] Record the Render Free PostgreSQL expiry date in the provider dashboard and migrate before expiry.
 
-## 2. Owner/Admin access
+## 3. Owner/Admin access
 
 Public signup deliberately allows only Client or Creator roles. Never change this to allow users to self-select Admin.
 
-After the owner has registered with the intended email, a trusted database owner must run the SQL in [ADMIN-SETUP.md](ADMIN-SETUP.md), replacing the placeholder with the exact owner email. Verify one membership row was updated, then sign out and sign back in. Keep database credentials private.
+After the owner has registered with the intended email, a trusted database owner must run the SQL in [ADMIN-SETUP.md](ADMIN-SETUP.md), replacing the placeholder with the exact owner email. Verify exactly one membership row was updated, then sign out and sign back in. Keep database credentials private.
 
-## 3. Smoke tests
+## 4. Role-based smoke tests
 
-- [ ] Client can sign in and see their workspace.
+- [ ] Client can sign in and sees only their organization.
 - [ ] Client can create a project and see it after refresh/re-login.
-- [ ] Client can submit a project brief from My enquiries and see only their own submitted briefs.
-- [ ] Client brief requires consent and a valid contact phone.
-- [ ] Client cannot access Admin/Staff enquiries.
-- [ ] Creator account can save its profile.
-- [ ] Creator can opt in to the public directory; verify it appears publicly.
-- [ ] Creator can opt out; verify it no longer appears publicly.
-- [ ] Admin can assign a client brief to a published creator.
-- [ ] Assigned creator sees the brief in Assigned enquiries, but other creators do not.
-- [ ] Creator can update their assigned enquiry status; Admin can see the change.
-- [ ] Public website Creator Network shows published creator profiles and portfolio links.
-- [ ] Public contact form stores a test enquiry with consent.
-- [ ] Public creator application stores a test enquiry with consent.
-- [ ] Admin can see unassigned public enquiries; Client cannot.
-- [ ] Admin can assign and unassign creators without changing lead ownership or exposing another organization’s records.
-- [ ] Admin can convert an enquiry into a project; the project appears in Projects and the enquiry is marked WON.
-- [ ] Admin/Staff can add milestones with deadlines and update milestone status.
-- [ ] Project progress percentage updates from completed milestones; clients can view progress.
-- [ ] Converting the same enquiry again does not create a duplicate project.
-- [ ] Invalid login, missing fields and unauthorised requests fail safely.
+- [ ] Client can submit a brief and see only their own briefs.
+- [ ] Client cannot access Admin/Staff enquiries or another organization's records.
+- [ ] Creator can save a profile and opt into/out of the public directory.
+- [ ] Public Creator Network shows only published creator profiles.
+- [ ] Admin can assign a brief to a published creator; only that creator sees the assigned brief.
+- [ ] Creator can update assigned enquiry/task progress; Admin can see the update.
+- [ ] Admin/Staff can convert an enquiry into a project without creating duplicates.
+- [ ] Admin/Staff can manage project milestones, tasks and project messages.
+- [ ] Client can view project progress and participate in permitted project conversations.
+- [ ] Admin/Staff can create content in Social Media Studio and send it for review.
+- [ ] Client can approve or reject only content awaiting review in their organization.
+- [ ] Admin/Staff can schedule approved content and mark it published only after the workflow checks pass; actual social publishing remains manual.
+- [ ] Learner can enroll in each Academy course, open lessons, save progress and complete the course.
+- [ ] Creator can use the local AI creative starter and review generated draft copy.
+- [ ] Admin can create invoices and record manual payment entries; no actual payment collection is implied.
+- [ ] Admin can view analytics, activity and finance records.
+- [ ] Invalid login, missing fields and unauthorized requests fail safely.
 - [ ] Test records are clearly identified and removed where appropriate before public promotion.
 
-## 4. Public launch boundaries
+## 5. External integrations and launch boundaries
 
-The current MVP does not include payments, automated social publishing, private file uploads, full social-media management, AI production tools, email verification, password reset, or a completed security audit. Do not advertise these as available.
+- [ ] Payment gateway: requires an owner-controlled merchant account, provider verification and explicit authorization; currently not connected.
+- [ ] Social platform OAuth/publishing: requires official app registrations, user authorization and platform review where applicable; currently not connected.
+- [ ] Email verification and password reset: not implemented.
+- [ ] Private media/file uploads and durable asset storage: not implemented.
+- [ ] Six Academy intro videos: waiting for Canva AI limit reset; do not purchase an upgrade without approval.
+- [ ] Privacy policy, terms, customer support process, monitoring and security review completed before a full commercial launch.
 
-Use GitHub Pages only as a temporary static preview if needed. GitHub Pages is not intended for a commercial SaaS service. Before scaling, move the public site to hosting appropriate for a commercial product and add durable database hosting, backups, monitoring, privacy/terms pages, and abuse protection.
+## 6. Launch decision
 
-## 5. Launch decision
-
-Only announce the MVP as accepting real customers after all applicable smoke tests pass, the owner Admin account is verified, data backup/retention is understood, and the team can respond to enquiries. Until then, label it an early-access preview.
+Only announce the MVP as accepting real customers after all applicable smoke tests pass, owner Admin access is verified, data backup/retention is understood, and the team can respond to enquiries. Until then, label it an early-access preview. Keep GitHub Pages as a temporary static preview, not the long-term commercial SaaS host.
