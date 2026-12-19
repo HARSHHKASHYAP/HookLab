@@ -87,7 +87,7 @@ leadsRouter.get("/assigned", requireAuth, requireRoles(Role.CREATOR), async (req
 leadsRouter.get("/", requireAuth, requireRoles(Role.ADMIN, Role.STAFF), async (req, res, next) => {
   try {
     const scope = req.auth!.role === Role.ADMIN
-      ? {}
+      ? { OR: [{ organizationId: req.auth!.organizationId }, { organizationId: null }] }
       : { organizationId: req.auth!.organizationId };
     const leads = await prisma.lead.findMany({
       where: scope, orderBy: { createdAt: "desc" }, take: 100,
@@ -103,7 +103,7 @@ leadsRouter.post("/:leadId/convert", requireAuth, requireRoles(Role.ADMIN, Role.
     const leadId = z.string().min(1).max(30).safeParse(req.params.leadId);
     if (!leadId.success) return res.status(400).json({ error: "Invalid enquiry ID" });
     const scope = req.auth!.role === Role.ADMIN
-      ? {}
+      ? { OR: [{ organizationId: req.auth!.organizationId }, { organizationId: null }] }
       : { organizationId: req.auth!.organizationId };
     const result = await prisma.$transaction(async tx => {
       const lead = await tx.lead.findFirst({ where: { id: leadId.data, ...scope } });
@@ -120,7 +120,7 @@ leadsRouter.post("/:leadId/convert", requireAuth, requireRoles(Role.ADMIN, Role.
         },
         select: { id: true, name: true, status: true }
       });
-      await tx.lead.update({ where: { id: lead.id }, data: { projectId: project.id, status: LeadStatus.WON } });
+      await tx.lead.update({ where: { id: lead.id }, data: { projectId: project.id, organizationId: req.auth!.organizationId, status: LeadStatus.WON } });
       return { project, alreadyConverted: false };
     });
     if (!result) return res.status(404).json({ error: "Enquiry not found" });
@@ -140,7 +140,7 @@ leadsRouter.patch("/:leadId", requireAuth, requireRoles(Role.ADMIN, Role.STAFF),
     const leadId = Array.isArray(req.params.leadId) ? req.params.leadId[0] : req.params.leadId;
     if (!leadId) return res.status(400).json({ error: "Invalid enquiry ID" });
     const scope = req.auth!.role === Role.ADMIN
-      ? {}
+      ? { OR: [{ organizationId: req.auth!.organizationId }, { organizationId: null }] }
       : { organizationId: req.auth!.organizationId };
     if (parsed.data.assignedCreatorId) {
       const creator = await prisma.creatorProfile.findFirst({
@@ -151,7 +151,7 @@ leadsRouter.patch("/:leadId", requireAuth, requireRoles(Role.ADMIN, Role.STAFF),
     }
     const updated = await prisma.lead.updateMany({
       where: { id: leadId, ...scope },
-      data: { status: parsed.data.status, assignedCreatorId: parsed.data.assignedCreatorId }
+      data: { status: parsed.data.status, assignedCreatorId: parsed.data.assignedCreatorId, ...(req.auth!.role === Role.ADMIN ? { organizationId: req.auth!.organizationId } : {}) }
     });
     if (!updated.count) return res.status(404).json({ error: "Enquiry not found" });
     const lead = await prisma.lead.findFirst({ where: { id: leadId, ...scope }, include: { assignedCreator: { select: { id: true, user: { select: { name: true } } } } } });
