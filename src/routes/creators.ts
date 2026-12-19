@@ -29,6 +29,17 @@ creatorsRouter.get("/public", async (req, res, next) => {
 });
 
 
+creatorsRouter.get("/review", requireAuth, requireRoles(Role.ADMIN), async (_req, res, next) => {
+  try {
+    const creators = await prisma.creatorProfile.findMany({
+      orderBy: [{ isPublic: "asc" }, { updatedAt: "desc" }],
+      take: 200,
+      select: { id: true, bio: true, skills: true, portfolioUrl: true, instagramHandle: true, city: true, isAvailable: true, isPublic: true, updatedAt: true, user: { select: { name: true, email: true } } }
+    });
+    return res.json({ creators });
+  } catch (error) { return next(error); }
+});
+
 creatorsRouter.patch("/:creatorId/publication", requireAuth, requireRoles(Role.ADMIN), async (req, res, next) => {
   try {
     const creatorId = z.string().min(1).max(30).safeParse(req.params.creatorId);
