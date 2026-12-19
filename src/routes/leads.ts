@@ -50,7 +50,7 @@ leadsRouter.post("/client", requireAuth, requireRoles(Role.CLIENT, Role.ADMIN, R
         name: user.name, email: user.email, phone,
         brand: parsed.data.brand || null, service: parsed.data.service,
         message: parsed.data.message, consentAt: new Date(),
-        organizationId: req.auth!.organizationId, createdByUserId: req.auth!.userId
+        organizationId: null, createdByUserId: req.auth!.userId
       },
       select: { id: true, status: true, createdAt: true }
     });
