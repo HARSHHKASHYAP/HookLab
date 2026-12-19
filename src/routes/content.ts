@@ -3,6 +3,7 @@ import { ContentStatus, Role } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { requireAuth, requireRoles } from "../middleware/auth";
+import { canClientReviewContent, validateContentTransition } from "../lib/content-workflow";
 
 export const contentRouter = Router();
 contentRouter.use(requireAuth);
@@ -61,7 +62,7 @@ contentRouter.patch("/:postId", async (req, res, next) => {
     if (!existing) return res.status(404).json({ error: "Content item not found" });
     const data = parsed.data;
     if (req.auth!.role === Role.CLIENT) {
-      if (existing.status !== ContentStatus.IN_REVIEW || !data.status || data.status !== ContentStatus.APPROVED && data.status !== ContentStatus.REJECTED) {
+      if (!data.status || !canClientReviewContent(existing.status, data.status)) {
         return res.status(403).json({ error: "Clients can only approve or request changes on items awaiting review" });
       }
       const post = await prisma.contentPost.update({ where: { id: existing.id }, data: { status: data.status, reviewNote: data.reviewNote ?? null }, select: { id: true, status: true, reviewNote: true, updatedAt: true } });
@@ -69,9 +70,10 @@ contentRouter.patch("/:postId", async (req, res, next) => {
     }
     if (req.auth!.role !== Role.ADMIN && req.auth!.role !== Role.STAFF) return res.status(403).json({ error: "Not allowed" });
     const nextStatus = data.status ?? existing.status;
-    if (nextStatus === ContentStatus.SCHEDULED && existing.status !== ContentStatus.APPROVED) return res.status(400).json({ error: "Approve this content before scheduling" });
-    if (nextStatus === ContentStatus.SCHEDULED && !(data.scheduledAt || existing.scheduledAt)) return res.status(400).json({ error: "Add a scheduled date before scheduling" });
-    if (nextStatus === ContentStatus.PUBLISHED && existing.status !== ContentStatus.SCHEDULED && existing.status !== ContentStatus.APPROVED) return res.status(400).json({ error: "Approve and schedule this content before marking it published" });
+    const transitionError = validateContentTransition(existing.status, nextStatus, Boolean(data.scheduledAt || existing.scheduledAt));
+    if (transitionError === "APPROVE_BEFORE_SCHEDULING") return res.status(400).json({ error: "Approve this content before scheduling" });
+    if (transitionError === "SCHEDULE_DATE_REQUIRED") return res.status(400).json({ error: "Add a scheduled date before scheduling" });
+    if (transitionError === "APPROVE_AND_SCHEDULE_BEFORE_PUBLISH") return res.status(400).json({ error: "Approve and schedule this content before marking it published" });
     const post = await prisma.contentPost.update({
       where: { id: existing.id },
       data: {
