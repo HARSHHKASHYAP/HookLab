@@ -28,7 +28,7 @@ projectsRouter.get("/", async (req, res, next) => {
       where: { organizationId: req.auth!.organizationId },
       orderBy: { updatedAt: "desc" },
       take: 100,
-      select: { id: true, name: true, description: true, status: true, dueAt: true, createdAt: true, updatedAt: true, milestones: { orderBy: { sortOrder: "asc" }, select: { id: true, title: true, description: true, status: true, dueAt: true, sortOrder: true } } }
+      select: { id: true, name: true, description: true, status: true, dueAt: true, createdAt: true, updatedAt: true, milestones: { orderBy: { sortOrder: "asc" }, select: { id: true, title: true, description: true, status: true, dueAt: true, sortOrder: true } }, tasks: { orderBy: { sortOrder: "asc" }, select: { id: true, title: true, description: true, status: true, dueAt: true, assignedCreatorId: true, assignedCreator: { select: { user: { select: { name: true } } } } } } }
     });
     return res.json({ projects });
   } catch (error) { return next(error); }
@@ -103,5 +103,68 @@ projectsRouter.patch("/:projectId/milestones/:milestoneId", requireRoles(Role.AD
     if (!updated.count) return res.status(404).json({ error: "Milestone not found" });
     const milestone = await prisma.milestone.findFirst({ where: { id: milestoneId.data, projectId: project.id } });
     return res.json({ milestone });
+  } catch (error) { return next(error); }
+});
+
+
+projectsRouter.get("/tasks/assigned", requireRoles(Role.CREATOR), async (req, res, next) => {
+  try {
+    const profile = await prisma.creatorProfile.findUnique({ where: { userId: req.auth!.userId }, select: { id: true } });
+    if (!profile) return res.json({ tasks: [] });
+    const tasks = await prisma.task.findMany({ where: { assignedCreatorId: profile.id }, orderBy: [{ status: "asc" }, { dueAt: "asc" }, { createdAt: "desc" }], take: 100, select: { id: true, title: true, description: true, status: true, dueAt: true, project: { select: { id: true, name: true } } } });
+    return res.json({ tasks });
+  } catch (error) { return next(error); }
+});
+
+const createTaskSchema = z.object({ title: z.string().trim().min(2).max(120), description: z.string().trim().max(1000).optional(), dueAt: z.string().datetime().nullable().optional(), assignedCreatorId: z.string().min(1).max(30).nullable().optional() });
+const updateTaskSchema = createTaskSchema.partial().extend({ status: z.nativeEnum(MilestoneStatus).optional() }).refine(data => Object.keys(data).length > 0, { message: "Provide at least one field to update" });
+
+projectsRouter.post("/:projectId/tasks", requireRoles(Role.ADMIN, Role.STAFF), async (req, res, next) => {
+  try {
+    const projectId = z.string().min(1).max(30).safeParse(req.params.projectId);
+    const parsed = createTaskSchema.safeParse(req.body);
+    if (!projectId.success || !parsed.success) return res.status(400).json({ error: "Invalid task details" });
+    const project = await prisma.project.findFirst({ where: { id: projectId.data, organizationId: req.auth!.organizationId }, select: { id: true } });
+    if (!project) return res.status(404).json({ error: "Project not found" });
+    if (parsed.data.assignedCreatorId) {
+      const creator = await prisma.creatorProfile.findFirst({ where: { id: parsed.data.assignedCreatorId, isPublic: true, isAvailable: true }, select: { id: true } });
+      if (!creator) return res.status(400).json({ error: "Choose a published creator who is available" });
+    }
+    const count = await prisma.task.count({ where: { projectId: project.id } });
+    const task = await prisma.task.create({ data: { projectId: project.id, title: parsed.data.title, description: parsed.data.description, dueAt: parsed.data.dueAt ? new Date(parsed.data.dueAt) : null, assignedCreatorId: parsed.data.assignedCreatorId || null, sortOrder: count }, select: { id: true, title: true, description: true, status: true, dueAt: true, assignedCreatorId: true } });
+    return res.status(201).json({ task });
+  } catch (error) { return next(error); }
+});
+
+projectsRouter.patch("/:projectId/tasks/:taskId", requireRoles(Role.ADMIN, Role.STAFF), async (req, res, next) => {
+  try {
+    const projectId = z.string().min(1).max(30).safeParse(req.params.projectId);
+    const taskId = z.string().min(1).max(30).safeParse(req.params.taskId);
+    const parsed = updateTaskSchema.safeParse(req.body);
+    if (!projectId.success || !taskId.success || !parsed.success) return res.status(400).json({ error: "Invalid task update" });
+    const project = await prisma.project.findFirst({ where: { id: projectId.data, organizationId: req.auth!.organizationId }, select: { id: true } });
+    if (!project) return res.status(404).json({ error: "Project not found" });
+    if (parsed.data.assignedCreatorId) {
+      const creator = await prisma.creatorProfile.findFirst({ where: { id: parsed.data.assignedCreatorId, isPublic: true, isAvailable: true }, select: { id: true } });
+      if (!creator) return res.status(400).json({ error: "Choose a published creator who is available" });
+    }
+    const data = { ...parsed.data, dueAt: parsed.data.dueAt === undefined ? undefined : parsed.data.dueAt === null ? null : new Date(parsed.data.dueAt) };
+    const updated = await prisma.task.updateMany({ where: { id: taskId.data, projectId: project.id }, data });
+    if (!updated.count) return res.status(404).json({ error: "Task not found" });
+    const task = await prisma.task.findUnique({ where: { id: taskId.data }, select: { id: true, title: true, status: true, assignedCreatorId: true } });
+    return res.json({ task });
+  } catch (error) { return next(error); }
+});
+
+projectsRouter.patch("/tasks/assigned/:taskId", requireRoles(Role.CREATOR), async (req, res, next) => {
+  try {
+    const taskId = z.string().min(1).max(30).safeParse(req.params.taskId);
+    const parsed = z.object({ status: z.nativeEnum(MilestoneStatus) }).safeParse(req.body);
+    if (!taskId.success || !parsed.success) return res.status(400).json({ error: "Invalid task status" });
+    const profile = await prisma.creatorProfile.findUnique({ where: { userId: req.auth!.userId }, select: { id: true } });
+    if (!profile) return res.status(404).json({ error: "Assigned task not found" });
+    const updated = await prisma.task.updateMany({ where: { id: taskId.data, assignedCreatorId: profile.id }, data: { status: parsed.data.status } });
+    if (!updated.count) return res.status(404).json({ error: "Assigned task not found" });
+    return res.json({ task: { id: taskId.data, status: parsed.data.status } });
   } catch (error) { return next(error); }
 });
