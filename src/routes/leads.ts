@@ -157,7 +157,7 @@ leadsRouter.patch("/:leadId", requireAuth, requireRoles(Role.ADMIN, Role.STAFF),
       : { organizationId: req.auth!.organizationId };
     if (parsed.data.assignedCreatorId) {
       const creator = await prisma.creatorProfile.findFirst({
-        where: { id: parsed.data.assignedCreatorId, isPublic: true, isAvailable: true },
+        where: { id: parsed.data.assignedCreatorId, isPublic: true, isAvailable: true, user: { isActive: true } },
         select: { id: true }
       });
       if (!creator) return res.status(400).json({ error: "Choose a published creator who is available" });
