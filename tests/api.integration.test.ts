@@ -469,6 +469,16 @@ test("API integration: health, registration, login and role boundaries", { skip:
       { expiresIn: "2h", issuer: "hooklab-api", audience: "hooklab-app" }
     );
 
+    // Admins must not assign enquiries to creators whose accounts are disabled.
+    await db.user.update({ where: { id: creatorIdentity.id }, data: { isActive: false } });
+    const assignInactiveCreator = await request("/api/leads/" + ownLead.id, {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
+      body: JSON.stringify({ assignedCreatorId: creatorProfile.id })
+    });
+    assert.equal(assignInactiveCreator.status, 400);
+    await db.user.update({ where: { id: creatorIdentity.id }, data: { isActive: true } });
+
     const completedProjectForAdmin = await db.project.create({
       data: {
         name: "Approved completed project cannot reopen",
