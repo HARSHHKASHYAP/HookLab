@@ -19,7 +19,11 @@ creatorsRouter.get("/public", async (req, res, next) => {
   try {
     const city = typeof req.query.city === "string" ? req.query.city.trim().slice(0, 100) : undefined;
     const creators = await prisma.creatorProfile.findMany({
-      where: { isPublic: true, ...(city ? { city: { equals: city, mode: "insensitive" as const } } : {}) },
+      where: {
+        isPublic: true,
+        user: { isActive: true },
+        ...(city ? { city: { equals: city, mode: "insensitive" as const } } : {})
+      },
       orderBy: { updatedAt: "desc" },
       take: 50,
       select: { id: true, bio: true, skills: true, portfolioUrl: true, instagramHandle: true, city: true, isAvailable: true, user: { select: { name: true } } }
