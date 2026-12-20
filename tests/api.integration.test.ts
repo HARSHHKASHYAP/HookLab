@@ -172,6 +172,14 @@ test("API integration: health, registration, login and role boundaries", { skip:
     assert.equal("email" in (publishedCreator || {}), false);
     assert.equal("phone" in (publishedCreator || {}), false);
 
+    // Disabled creator accounts must disappear from the public marketplace.
+    await db.user.update({ where: { id: creatorIdentity.id }, data: { isActive: false } });
+    const inactiveCreatorDirectory = await request("/api/creators/public?city=Kanpur");
+    assert.equal(inactiveCreatorDirectory.status, 200);
+    const inactiveCreatorData = await inactiveCreatorDirectory.json() as { creators: Array<{ id: string }> };
+    assert.ok(!inactiveCreatorData.creators.some(profile => profile.id === creatorProfile.id));
+    await db.user.update({ where: { id: creatorIdentity.id }, data: { isActive: true } });
+
     const ownProject = await db.project.create({
       data: { name: "Private client A project", organizationId: registered.organization.id },
       select: { id: true }
