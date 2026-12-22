@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { requireAuth } from "../middleware/auth";
+import { canManageUnassignedPlatformLeads } from "../lib/access";
 
 export const authRouter = Router();
 
@@ -78,7 +79,7 @@ authRouter.get("/me", requireAuth, async (req, res, next) => {
   try {
     const user = await prisma.user.findUnique({ where: { id: req.auth!.userId }, select: { id: true, name: true, email: true, phone: true, isActive: true } });
     if (!user || !user.isActive) return res.status(401).json({ error: "Account is unavailable" });
-    return res.json({ user, role: req.auth!.role, organizationId: req.auth!.organizationId });
+    return res.json({ user, role: req.auth!.role, organizationId: req.auth!.organizationId, isPlatformOwner: req.auth!.role === "ADMIN" && canManageUnassignedPlatformLeads(user.id) });
   } catch (error) { next(error); }
 });
 
