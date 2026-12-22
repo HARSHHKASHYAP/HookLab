@@ -2,6 +2,7 @@ import { Router } from "express";
 import { Role } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { requireAuth } from "../middleware/auth";
+import { canManageUnassignedPlatformLeads } from "../lib/access";
 
 export const activityRouter = Router();
 activityRouter.use(requireAuth);
@@ -19,7 +20,9 @@ activityRouter.get("/", async (req, res, next) => {
         prisma.project.findMany({ where: role === Role.CLIENT ? { sourceLead: { is: { createdByUserId: req.auth!.userId } } } : { organizationId }, orderBy: { updatedAt: "desc" }, take: 20, select: { id: true, name: true, status: true, updatedAt: true } }),
         prisma.invoice.findMany({ where: { project: role === Role.CLIENT ? { sourceLead: { is: { createdByUserId: req.auth!.userId } } } : { organizationId } }, orderBy: { updatedAt: "desc" }, take: 20, select: { id: true, invoiceNumber: true, status: true, amountPaidPaise: true, amountPaise: true, updatedAt: true } }),
         role === Role.ADMIN || role === Role.STAFF
-          ? prisma.lead.findMany({ where: role === Role.ADMIN ? { OR: [{ organizationId }, { organizationId: null }] } : { organizationId }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, brand: true, service: true, status: true, createdAt: true } })
+          ? prisma.lead.findMany({ where: role === Role.ADMIN && canManageUnassignedPlatformLeads(req.auth!.userId)
+            ? { OR: [{ organizationId }, { organizationId: null, createdByUserId: null }] }
+            : { organizationId }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, brand: true, service: true, status: true, createdAt: true } })
           : prisma.lead.findMany({ where: { createdByUserId: req.auth!.userId }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, brand: true, service: true, status: true, createdAt: true } })
       ]);
       for (const p of projects) add("project-"+p.id, "project", "Project updated: "+p.name, "Current status: "+p.status, p.updatedAt, "projects");
