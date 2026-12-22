@@ -31,12 +31,63 @@ section[id]{scroll-margin-top:96px}
 @media(max-width:520px){#creator-network .cards{grid-template-columns:minmax(0,1fr)}#creator-network .actions .btn{max-width:100%;white-space:normal;text-align:center}}.menu{display:none}.nav nav a{padding:9px 0;white-space:nowrap}.nav nav a:focus-visible,.menu:focus-visible{outline:2px solid var(--cyan);outline-offset:4px;border-radius:6px}.wa-float{position:fixed;right:20px;bottom:20px;z-index:30;background:#20c767;color:#07150c;padding:13px 18px;border-radius:999px;font-weight:800;box-shadow:0 10px 35px #0008}.form-note{color:var(--muted);font-size:12px}.creator{background:#111522;border:1px solid var(--line);border-radius:24px;padding:clamp(24px,4vw,42px);display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
 @media(max-width:800px){.nav{height:auto;min-height:68px;flex-wrap:wrap;gap:10px;padding:12px 0}.nav nav{display:none;order:4;flex:0 0 100%;width:100%;padding:10px 12px 14px;margin:0;background:#111827;border:1px solid var(--line);border-radius:14px;flex-direction:column;gap:2px}.nav nav.open{display:flex}.nav nav a{padding:11px 10px;border-radius:9px}.nav nav a:hover{background:#ffffff10}.nav-cta{margin-left:auto;padding:10px 12px;font-size:13px}.menu{display:inline-flex;padding:10px 12px}.hero-grid,.academy-box,.contact,.creator{grid-template-columns:1fr}.hero-grid{padding:65px 0 20px}.stage{height:420px;max-width:500px;width:100%;margin:auto;transform:scale(.88);transform-origin:top center}.cards,.work,.pricing{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr}.section-head{display:block}.section-head p{margin-top:15px}}
 @media(max-width:520px){.wrap{width:min(100% - 28px,var(--max))}.hero h1{font-size:51px}.stage{height:350px;transform:scale(.72);transform-origin:top left;width:138%;margin-bottom:-85px}.cards,.work,.pricing{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.proof{gap:15px}.phone{width:180px;height:350px}}
-.ecosystem{background:linear-gradient(180deg,#0d111d,#101626);border-block:1px solid var(--line)}.ecosystem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.eco-card{min-height:210px;padding:24px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#171f32,#101521);display:flex;flex-direction:column;align-items:flex-start}.eco-card h3{font-size:21px;letter-spacing:-.04em;margin:18px 0 8px}.eco-card p{font-size:14px;color:var(--muted);margin:0 0 20px}.eco-status{margin-top:auto;border-radius:99px;padding:6px 10px;font-size:11px;font-weight:800;letter-spacing:.04em}.eco-status.live{color:#8de8d9;background:#143b37}.eco-status.build{color:#f3d28d;background:#44371f}.platform-cta{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:20px;padding:23px 25px;border:1px solid #8490ff55;border-radius:18px;background:#20294a66}.platform-cta b{font-size:18px}.platform-cta p{color:var(--muted);font-size:13px;margin:5px 0 0;max-width:650px}@media(max-width:800px){.ecosystem-grid{grid-template-columns:1fr 1fr}.platform-cta{align-items:flex-start;flex-direction:column}}@media(max-width:520px){.ecosystem-grid{grid-template-columns:1fr}}</style>
+.ecosystem{background:linear-gradient(180deg,#0d111d,#101626);border-block:1px solid var(--line)}.ecosystem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.eco-card{min-height:210px;padding:24px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#171f32,#101521);display:flex;flex-direction:column;align-items:flex-start}.eco-card h3{font-size:21px;letter-spacing:-.04em;margin:18px 0 8px}.eco-card p{font-size:14px;color:var(--muted);margin:0 0 20px}.eco-status{margin-top:auto;border-radius:99px;padding:6px 10px;font-size:11px;font-weight:800;letter-spacing:.04em}.eco-status.live{color:#8de8d9;background:#143b37}.eco-status.build{color:#f3d28d;background:#44371f}.platform-cta{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:20px;padding:23px 25px;border:1px solid #8490ff55;border-radius:18px;background:#20294a66}.platform-cta b{font-size:18px}.platform-cta p{color:var(--muted);font-size:13px;margin:5px 0 0;max-width:650px}@media(max-width:800px){.ecosystem-grid{grid-template-columns:1fr 1fr}.platform-cta{align-items:flex-start;flex-direction:column}}@media(max-width:520px){.ecosystem-grid{grid-template-columns:1fr}}
+/* HookLab visual upgrade: immersive depth, accessible motion and theme choices */
+:root{--accent-a:#8996ff;--accent-b:#71e3d6;--glow:rgba(124,140,255,.22);--surface:rgba(19,25,42,.78)}
+html[data-theme="aurora"]{--blue:#59d9c7;--cyan:#a4f2dc;--accent-a:#59d9c7;--accent-b:#b3a1ff;--glow:rgba(73,220,190,.25);--surface:rgba(12,35,40,.82)}
+html[data-theme="sunset"]{--blue:#ff8b78;--cyan:#ffd18b;--accent-a:#ff987f;--accent-b:#ffc477;--glow:rgba(255,126,112,.25);--surface:rgba(43,24,36,.82)}
+body{background:radial-gradient(ellipse at 12% 15%,var(--glow),transparent 32%),radial-gradient(ellipse at 90% 45%,rgba(114,105,255,.12),transparent 35%),radial-gradient(ellipse at 55% -15%,#29305c 0,transparent 42%),var(--bg);transition:background .45s ease}
+body:before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:conic-gradient(from 90deg at 50% 50%,transparent 0 25%,var(--glow),transparent 48% 75%,rgba(103,228,223,.08));filter:blur(90px);opacity:.6;animation:auroraDrift 22s ease-in-out infinite alternate}
+@keyframes auroraDrift{to{transform:translate3d(4%,2%,0) rotate(18deg) scale(1.08)}}
+header{background:rgba(8,10,18,.72);box-shadow:0 10px 40px #0002}
+.logo{display:inline-flex;align-items:center;gap:3px;text-shadow:0 0 24px var(--glow)}
+.btn{background:linear-gradient(115deg,var(--accent-a),#9b78ff 58%,var(--accent-b));background-size:180% 180%;transition:transform .22s ease,box-shadow .22s ease,background-position .35s ease}
+.btn:hover{transform:translateY(-3px);background-position:100% 50%;box-shadow:0 16px 42px var(--glow)}
+.btn:focus-visible,.theme-choice:focus-visible{outline:2px solid var(--accent-b);outline-offset:4px}
+.hero{min-height:720px}
+.hero:after{content:"";position:absolute;inset:8% -20% 0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at 72% 44%,var(--glow),transparent 35%)}
+.hero h1{text-wrap:balance;text-shadow:0 10px 45px #0005}
+.stage{filter:drop-shadow(0 30px 70px #0005)}
+.orb{background:radial-gradient(circle at 32% 25%,#fff 0 2%,#c2caff 7%,#7d8cff 25%,#5356c8 48%,#28265e 69%,transparent 72%);box-shadow:inset -22px -24px 45px #10143b88,inset 12px 12px 28px #ffffff70,0 0 90px var(--glow)}
+.phone{backdrop-filter:blur(12px);border-color:#ffffff55;box-shadow:0 38px 80px #000a,0 0 35px var(--glow)}
+.screen{box-shadow:inset 0 0 0 1px #ffffff80}
+.card,.eco-card,.price,.work-item{position:relative;isolation:isolate;overflow:hidden}
+.card:before,.eco-card:before,.price:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(360px circle at var(--pointer-x,50%) var(--pointer-y,0%),var(--glow),transparent 65%);opacity:0;transition:opacity .25s}
+.card:hover:before,.eco-card:hover:before,.price:hover:before{opacity:1}
+.card[data-tilt]{transform-style:preserve-3d;transition:transform .18s ease,border-color .25s,box-shadow .25s}
+.card[data-tilt]:hover{transform:perspective(900px) rotateX(var(--tilt-y,0deg)) rotateY(var(--tilt-x,0deg)) translateY(-6px);border-color:var(--accent-a);box-shadow:0 25px 65px #0006,0 0 28px var(--glow)}
+.eco-card,.price,.work-item{transition:transform .28s ease,border-color .28s,box-shadow .28s}
+.eco-card:hover,.price:hover,.work-item:hover{transform:translateY(-7px);border-color:var(--accent-a);box-shadow:0 22px 55px #0006,0 0 28px var(--glow)}
+.eco-status.live{background:color-mix(in srgb,var(--accent-b) 17%,transparent);color:var(--accent-b)}
+.num,.eyebrow{color:var(--accent-b)}
+.theme-panel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:24px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);backdrop-filter:blur(16px);width:max-content;max-width:100%;box-shadow:0 12px 38px #0003}
+.theme-panel>span{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.04em;margin-right:3px}
+.theme-choice{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:#ffffff08;color:var(--ink);font-size:12px;font-weight:700;cursor:pointer;transition:.2s}
+.theme-choice:hover{transform:translateY(-2px);border-color:var(--accent-a)}
+.theme-choice[aria-pressed="true"]{border-color:var(--accent-b);background:var(--glow);box-shadow:0 0 0 2px var(--glow)}
+.theme-dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,#8996ff,#71e3d6);box-shadow:0 0 12px currentColor}
+.theme-dot.aurora{background:linear-gradient(135deg,#59d9c7,#b3a1ff)}
+.theme-dot.sunset{background:linear-gradient(135deg,#ff987f,#ffc477)}
+section{position:relative}
+section:not(.ecosystem):after{content:"";position:absolute;left:50%;bottom:0;width:min(78%,850px);height:1px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,var(--line),transparent);pointer-events:none}
+.contact{box-shadow:0 30px 80px #0005,0 0 55px var(--glow);backdrop-filter:blur(16px)}
+.wa-float{transition:transform .2s,box-shadow .2s}.wa-float:hover{transform:translateY(-4px);box-shadow:0 15px 45px #20c76755}
+@media(max-width:800px){.hero{min-height:0}.hero-grid{padding:58px 0 35px}.theme-panel{margin-top:20px}.stage{filter:none}}
+@media(max-width:520px){.theme-panel{width:100%;gap:7px}.theme-panel>span{flex:0 0 100%}.theme-choice{flex:1;justify-content:center;padding:9px 7px}.hero h1{font-size:clamp(43px,12vw,56px)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}body:before{display:none}}
+
+</style>
 </head>
 <body>
 <header><div class="wrap nav"><a class="logo" href="#">HOOK<span>✳</span>LAB GLOBAL</a><nav id="siteNav" aria-label="Main navigation"><a href="#platform">Platform</a><a href="#services">Services</a><a href="#academy">Academy</a><a href="#creator-network">Creators</a><a href="#work">Work</a><a href="#process">How it works</a><a href="#pricing">Packages</a><a href="#contact">Contact</a></nav><a class="btn nav-cta" href="#contact">Build with us ↗</a><button class="menu btn ghost" id="menuToggle" type="button" aria-controls="siteNav" aria-expanded="false" aria-label="Open navigation menu"><span id="menuIcon">☰</span> <span id="menuLabel">Menu</span></button></div></header>
 <main>
-<div class="hero"><div class="wrap hero-grid"><div><div class="eyebrow">HOOKLAB GLOBAL • CREATE. CONNECT. GROW.</div><h1>One platform.<br><span class="gradient">Every creative</span> possibility.</h1><p class="lead">The creative growth ecosystem for businesses and creators — bringing strategy, video production, social media, creator partnerships, digital products and learning into one connected journey.</p><div class="actions"><a class="btn" href="#platform">Explore the ecosystem ↗</a><a class="btn ghost" href="app/">Open workspace</a></div><div class="proof"><div><b>CREATE</b>Studio & agency</div><div><b>CONNECT</b>Creators & brands</div><div><b>GROW</b>Tools & learning</div></div></div>
+<div class="hero"><div class="wrap hero-grid"><div><div class="eyebrow">HOOKLAB GLOBAL • CREATE. CONNECT. GROW.</div><h1>One platform.<br><span class="gradient">Every creative</span> possibility.</h1><p class="lead">The creative growth ecosystem for businesses and creators — bringing strategy, video production, social media, creator partnerships, digital products and learning into one connected journey.</p><div class="actions"><a class="btn" href="#platform">Explore the ecosystem ↗</a><a class="btn ghost" href="app/">Open workspace</a></div><div class="proof"><div><b>CREATE</b>Studio & agency</div><div><b>CONNECT</b>Creators & brands</div><div><b>GROW</b>Tools & learning</div></div>
+<div class="theme-panel" role="group" aria-label="Choose website colour theme">
+<span>CHOOSE YOUR VIBE</span>
+<button class="theme-choice" type="button" data-theme-choice="midnight" aria-pressed="true"><i class="theme-dot"></i>Midnight</button>
+<button class="theme-choice" type="button" data-theme-choice="aurora" aria-pressed="false"><i class="theme-dot aurora"></i>Aurora</button>
+<button class="theme-choice" type="button" data-theme-choice="sunset" aria-pressed="false"><i class="theme-dot sunset"></i>Sunset</button>
+</div></div>
 <div class="stage" id="stage"><div class="orb"></div><div class="phone one"><div class="screen"><small>YOUR NEXT FAVOURITE</small><h3>Real people.<br>Real reactions.</h3><div class="mockpic">✦ GLOW UP</div><p>Creator-style storytelling that feels native to the feed.</p><div class="mini">SHOP THE DROP ↗</div></div></div><div class="phone two"><div class="screen"><small>CREATOR REVIEW</small><div class="mockpic" style="background:linear-gradient(145deg,#f3a78d,#d35d83,#472c62)">VIDEO<br>AD</div><h3>Wait… this actually works?</h3><p>Hook them in the first 2 seconds. Keep them watching.</p><div class="mini">WATCH NOW ▶</div></div></div><div class="phone three"><div class="screen"><small>CAMPAIGN / 001</small><h3>Built for<br>the feed.</h3><div class="mockpic" style="background:linear-gradient(145deg,#70d8ce,#5368b9)">BRAND<br>LOVE</div><p>Fresh creative for every audience and angle.</p><div class="mini">DISCOVER MORE ↗</div></div></div></div></div></div>
 <section id="platform" class="ecosystem"><div class="wrap"><div class="section-head"><div><div class="eyebrow">The HookLab ecosystem</div><h2>Everything creative.<br>One connected home.</h2></div><p>Our long-term platform vision, delivered in practical stages. Explore the services available now and the products being built next.</p></div><div class="ecosystem-grid">
 <article class="eco-card"><span class="num">01 / AGENCY</span><h3>Creative Agency</h3><p>Video ads, UGC, editing, branding, creative strategy and campaign production.</p><span class="eco-status live">Services & enquiry portal</span></article>
@@ -56,6 +107,41 @@ section[id]{scroll-margin-top:96px}
 </main><a class="wa-float" href="https://wa.me/918840472704?text=Hi%20HookLab%2C%20I%20want%20to%20discuss%20a%20project." target="_blank" rel="noopener">WhatsApp us ↗</a><footer><div class="wrap" style="display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap"><span>© <span id="year"></span> HookLab Global. All rights reserved.</span><span>CREATE. CONNECT. GROW.</span><span><a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a> · <a href="./app/">Workspace</a></span></div></footer>
 <script>
 document.getElementById('year').textContent=new Date().getFullYear();
+
+/* Theme selector: saved locally on this device; no account data is involved. */
+(function(){
+ const root=document.documentElement;
+ const choices=[...document.querySelectorAll('[data-theme-choice]')];
+ let saved='midnight';
+ try{saved=localStorage.getItem('hooklab_theme')||'midnight'}catch(_){}
+ if(!['midnight','aurora','sunset'].includes(saved))saved='midnight';
+ function setTheme(theme){
+  if(!['midnight','aurora','sunset'].includes(theme))return;
+  if(theme==='midnight')root.removeAttribute('data-theme');else root.setAttribute('data-theme',theme);
+  choices.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.themeChoice===theme)));
+  try{localStorage.setItem('hooklab_theme',theme)}catch(_){}
+ }
+ choices.forEach(button=>button.addEventListener('click',()=>setTheme(button.dataset.themeChoice)));
+ setTheme(saved);
+ const fine=window.matchMedia('(pointer:fine)').matches;
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(fine&&!reduced){
+  document.querySelectorAll('.card,.eco-card,.price').forEach(card=>{
+   card.dataset.tilt='true';
+   card.addEventListener('pointermove',event=>{
+    const r=card.getBoundingClientRect(),x=(event.clientX-r.left)/r.width,y=(event.clientY-r.top)/r.height;
+    card.style.setProperty('--tilt-x',((x-.5)*7).toFixed(2)+'deg');
+    card.style.setProperty('--tilt-y',((.5-y)*7).toFixed(2)+'deg');
+    card.style.setProperty('--pointer-x',(x*100).toFixed(1)+'%');
+    card.style.setProperty('--pointer-y',(y*100).toFixed(1)+'%');
+   });
+   card.addEventListener('pointerleave',()=>{
+    card.style.setProperty('--tilt-x','0deg');card.style.setProperty('--tilt-y','0deg');
+   });
+  });
+ }
+})();
+
 const menuToggle=document.getElementById('menuToggle');
 const siteNav=document.getElementById('siteNav');
 function closeSiteMenu(){siteNav.classList.remove('open');menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label','Open navigation menu');document.getElementById('menuIcon').textContent='☰';document.getElementById('menuLabel').textContent='Menu';}
