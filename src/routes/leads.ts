@@ -1,10 +1,21 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { LeadStatus, Role } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { requireAuth, requireRoles } from "../middleware/auth";
 
 export const leadsRouter = Router();
+
+// Public enquiry forms are exposed to the internet; keep automated spam from
+// overwhelming the lead inbox while leaving authenticated workspace flows alone.
+const publicLeadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.PUBLIC_LEAD_RATE_LIMIT || 10),
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many enquiries from this network. Please try again later." }
+});
 
 const leadSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -17,7 +28,7 @@ const leadSchema = z.object({
 });
 
 // Public website intake. Leads are unassigned until reviewed by an administrator.
-leadsRouter.post("/", async (req, res, next) => {
+leadsRouter.post("/", publicLeadLimiter, async (req, res, next) => {
   try {
     const parsed = leadSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Please provide valid contact details and consent", details: parsed.error.flatten() });
