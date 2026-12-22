@@ -4,6 +4,7 @@ import { z } from "zod";
 import { LeadStatus, Role } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { requireAuth, requireRoles } from "../middleware/auth";
+import { canManageUnassignedPlatformLeads } from "../lib/access";
 
 export const leadsRouter = Router();
 
@@ -97,8 +98,8 @@ leadsRouter.get("/assigned", requireAuth, requireRoles(Role.CREATOR), async (req
 
 leadsRouter.get("/", requireAuth, requireRoles(Role.ADMIN, Role.STAFF), async (req, res, next) => {
   try {
-    const scope = req.auth!.role === Role.ADMIN
-      ? { OR: [{ organizationId: req.auth!.organizationId }, { organizationId: null }] }
+    const scope = req.auth!.role === Role.ADMIN && canManageUnassignedPlatformLeads(req.auth!.userId)
+      ? { OR: [{ organizationId: req.auth!.organizationId }, { organizationId: null, createdByUserId: null }] }
       : { organizationId: req.auth!.organizationId };
     const leads = await prisma.lead.findMany({
       where: scope, orderBy: { createdAt: "desc" }, take: 100,
@@ -113,8 +114,8 @@ leadsRouter.post("/:leadId/convert", requireAuth, requireRoles(Role.ADMIN, Role.
   try {
     const leadId = z.string().min(1).max(30).safeParse(req.params.leadId);
     if (!leadId.success) return res.status(400).json({ error: "Invalid enquiry ID" });
-    const scope = req.auth!.role === Role.ADMIN
-      ? { OR: [{ organizationId: req.auth!.organizationId }, { organizationId: null }] }
+    const scope = req.auth!.role === Role.ADMIN && canManageUnassignedPlatformLeads(req.auth!.userId)
+      ? { OR: [{ organizationId: req.auth!.organizationId }, { organizationId: null, createdByUserId: null }] }
       : { organizationId: req.auth!.organizationId };
     const result = await prisma.$transaction(async tx => {
       const lead = await tx.lead.findFirst({ where: { id: leadId.data, ...scope } });
@@ -163,8 +164,8 @@ leadsRouter.patch("/:leadId", requireAuth, requireRoles(Role.ADMIN, Role.STAFF),
     if (!parsed.success) return res.status(400).json({ error: "Invalid enquiry update" });
     const leadId = Array.isArray(req.params.leadId) ? req.params.leadId[0] : req.params.leadId;
     if (!leadId) return res.status(400).json({ error: "Invalid enquiry ID" });
-    const scope = req.auth!.role === Role.ADMIN
-      ? { OR: [{ organizationId: req.auth!.organizationId }, { organizationId: null }] }
+    const scope = req.auth!.role === Role.ADMIN && canManageUnassignedPlatformLeads(req.auth!.userId)
+      ? { OR: [{ organizationId: req.auth!.organizationId }, { organizationId: null, createdByUserId: null }] }
       : { organizationId: req.auth!.organizationId };
     if (parsed.data.assignedCreatorId) {
       const creator = await prisma.creatorProfile.findFirst({
