@@ -469,6 +469,27 @@ test("API integration: health, registration, login and role boundaries", { skip:
       { expiresIn: "2h", issuer: "hooklab-api", audience: "hooklab-app" }
     );
 
+    // The real admin approval endpoint must publish and unpublish creator profiles.
+    const adminUnpublishesCreator = await request("/api/creators/" + creatorProfile.id + "/publication", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
+      body: JSON.stringify({ isPublic: false })
+    });
+    assert.equal(adminUnpublishesCreator.status, 200);
+    const unpublishedDirectory = await request("/api/creators/public?city=Kanpur");
+    const unpublishedDirectoryData = await unpublishedDirectory.json() as { creators: Array<{ id: string }> };
+    assert.ok(!unpublishedDirectoryData.creators.some(profile => profile.id === creatorProfile.id));
+
+    const adminPublishesCreator = await request("/api/creators/" + creatorProfile.id + "/publication", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
+      body: JSON.stringify({ isPublic: true })
+    });
+    assert.equal(adminPublishesCreator.status, 200);
+    const republishedDirectory = await request("/api/creators/public?city=Kanpur");
+    const republishedDirectoryData = await republishedDirectory.json() as { creators: Array<{ id: string }> };
+    assert.ok(republishedDirectoryData.creators.some(profile => profile.id === creatorProfile.id));
+
     // Admins must not assign enquiries to creators whose accounts are disabled.
     await db.user.update({ where: { id: creatorIdentity.id }, data: { isActive: false } });
     const assignInactiveCreator = await request("/api/leads/" + ownLead.id, {
