@@ -469,6 +469,26 @@ test("API integration: health, registration, login and role boundaries", { skip:
       { expiresIn: "2h", issuer: "hooklab-api", audience: "hooklab-app" }
     );
 
+    // Project task assignment must reject inactive creator accounts on create and update.
+    const inactiveAssignmentTask = await db.task.create({
+      data: { projectId: ownProject.id, title: "Task awaiting creator assignment" },
+      select: { id: true }
+    });
+    await db.user.update({ where: { id: creatorIdentity.id }, data: { isActive: false } });
+    const adminCannotCreateTaskForInactiveCreator = await request("/api/projects/" + ownProject.id + "/tasks", {
+      method: "POST",
+      headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
+      body: JSON.stringify({ title: "Inactive creator task", assignedCreatorId: creatorProfile.id })
+    });
+    assert.equal(adminCannotCreateTaskForInactiveCreator.status, 400);
+    const adminCannotAssignInactiveCreator = await request("/api/projects/" + ownProject.id + "/tasks/" + inactiveAssignmentTask.id, {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
+      body: JSON.stringify({ assignedCreatorId: creatorProfile.id })
+    });
+    assert.equal(adminCannotAssignInactiveCreator.status, 400);
+    await db.user.update({ where: { id: creatorIdentity.id }, data: { isActive: true } });
+
     // The real admin approval endpoint must publish and unpublish creator profiles.
     const adminUnpublishesCreator = await request("/api/creators/" + creatorProfile.id + "/publication", {
       method: "PATCH",
