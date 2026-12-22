@@ -49,6 +49,14 @@ creatorsRouter.patch("/:creatorId/publication", requireAuth, requireRoles(Role.A
     const creatorId = z.string().min(1).max(30).safeParse(req.params.creatorId);
     const parsed = z.object({ isPublic: z.boolean() }).safeParse(req.body);
     if (!creatorId.success || !parsed.success) return res.status(400).json({ error: "Invalid creator publication update" });
+    if (parsed.data.isPublic) {
+      const creator = await prisma.creatorProfile.findUnique({
+        where: { id: creatorId.data },
+        select: { user: { select: { isActive: true } } }
+      });
+      if (!creator) return res.status(404).json({ error: "Creator profile not found" });
+      if (!creator.user.isActive) return res.status(409).json({ error: "Inactive creator accounts cannot be published" });
+    }
     const updated = await prisma.creatorProfile.updateMany({
       where: { id: creatorId.data },
       data: { isPublic: parsed.data.isPublic }
