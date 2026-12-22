@@ -177,7 +177,7 @@ async function dashboard(){const role=me.role;let tabs=[["overview","Overview"],
  const leadStates=["NEW","CONTACTED","QUALIFIED","WON","LOST"];
  const countState=(items,state)=>items.filter(x=>x.status===state).length;
  view.innerHTML='<div class="grid">'+
- '<section class="panel"><h2>Total projects</h2><strong>'+p.projects.length+'</strong><p class="muted">'+activeProjects+' active / in review</p><button class="btn secondary" data-activity-tab="projects">Manage projects</button></section>'+
+ '<section class="panel"><h2>Total projects</h2><strong>'+p.projects.length+'</strong><p class="muted">'+activeProjects+' active / in review</p><div class="row"><button class="btn secondary" data-activity-tab="projects">Open project studio ↗</button><button class="btn" data-activity-tab="projects">＋ New project</button></div></section>'+
  '<section class="panel"><h2>New enquiries</h2><strong>'+newLeads+'</strong><p class="muted">'+(leadData?.leads.length||0)+' total enquiries</p><button class="btn secondary" data-activity-tab="leads">Review enquiries</button></section>'+
  '<section class="panel"><h2>Active users</h2><strong>'+activeUsers+'</strong><p class="muted">'+(userData?.users.length||0)+' workspace members</p><button class="btn secondary" data-activity-tab="users">Manage users</button></section>'+
  '<section class="panel"><h2>Admin account</h2><strong>'+esc(me.user.name)+'</strong><p class="muted">'+esc(me.user.email)+'</p></section></div>'+
