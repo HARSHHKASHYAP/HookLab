@@ -25,7 +25,6 @@ const updateSchema = createSchema.partial().extend({ reviewNote: z.string().trim
 
 contentRouter.get("/", requireRoles(Role.ADMIN, Role.STAFF, Role.CLIENT), async (req, res, next) => {
   try {
-    // Drafts are internal working material. Clients only see content shared for review or beyond.
     const posts = await prisma.contentPost.findMany({
       where: {
         organizationId: req.auth!.organizationId,
@@ -66,12 +65,12 @@ contentRouter.patch("/:postId", async (req, res, next) => {
       if (!data.status || !canClientReviewContent(existing.status, data.status)) {
         return res.status(403).json({ error: "Clients can only approve or request changes on items awaiting review" });
       }
-      // Compare-and-set prevents a stale client review from overwriting a newer decision.
+      // Compare both status and version timestamp so even same-status edits cannot overwrite newer work.
       const updated = await prisma.contentPost.updateMany({
-        where: { id: existing.id, organizationId: req.auth!.organizationId, status: existing.status },
+        where: { id: existing.id, organizationId: req.auth!.organizationId, status: existing.status, updatedAt: existing.updatedAt },
         data: { status: data.status, reviewNote: data.reviewNote ?? null }
       });
-      if (!updated.count) return res.status(409).json({ error: "Content status changed; refresh and review again" });
+      if (!updated.count) return res.status(409).json({ error: "Content changed; refresh and review again" });
       const post = await prisma.contentPost.findFirst({
         where: { id: existing.id, organizationId: req.auth!.organizationId },
         select: { id: true, status: true, reviewNote: true, updatedAt: true }
@@ -86,9 +85,8 @@ contentRouter.patch("/:postId", async (req, res, next) => {
     if (transitionError === "SCHEDULE_DATE_REQUIRED") return res.status(400).json({ error: "Add a scheduled date before scheduling" });
     if (transitionError === "APPROVE_AND_SCHEDULE_BEFORE_PUBLISH") return res.status(400).json({ error: "Approve and schedule this content before marking it published" });
 
-    // Keep the organization and previously-read status in the write condition.
     const updated = await prisma.contentPost.updateMany({
-      where: { id: existing.id, organizationId: req.auth!.organizationId, status: existing.status },
+      where: { id: existing.id, organizationId: req.auth!.organizationId, status: existing.status, updatedAt: existing.updatedAt },
       data: {
         title: data.title, platform: data.platform, format: data.format, campaign: data.campaign,
         caption: data.caption, assetUrl: data.assetUrl === undefined ? undefined : (data.assetUrl || null),
