@@ -224,6 +224,26 @@ test("API integration: health, registration, login and role boundaries", { skip:
     await db.task.create({
       data: { projectId: ownProject.id, assignedCreatorId: creatorProfile.id, title: "Creator A task" }
     });
+
+    // A creator must also see a project assigned through its source lead,
+    // even when no task has been assigned on that project yet.
+    const leadOnlyProject = await db.project.create({
+      data: { name: "Creator lead-only project", organizationId: registered.organization.id },
+      select: { id: true }
+    });
+    await db.lead.create({
+      data: {
+        name: "Lead-only creator brief",
+        phone: "9876543213",
+        email,
+        consentAt: new Date(),
+        createdByUserId: registered.user.id,
+        assignedCreatorId: creatorProfile.id,
+        projectId: leadOnlyProject.id
+      },
+      select: { id: true }
+    });
+
     await db.invoice.create({
       data: { invoiceNumber: "CI-A-" + suffix, projectId: ownProject.id, amountPaise: 15000 }
     });
@@ -293,7 +313,13 @@ test("API integration: health, registration, login and role boundaries", { skip:
     });
     const creatorProjects = await creatorProjectsResponse.json() as { projects: Array<{ id: string }> };
     assert.ok(creatorProjects.projects.some(project => project.id === ownProject.id));
+    assert.ok(creatorProjects.projects.some(project => project.id === leadOnlyProject.id));
     assert.ok(!creatorProjects.projects.some(project => project.id === otherProject.id));
+
+    const creatorLeadOnlyMessages = await request("/api/projects/" + leadOnlyProject.id + "/messages", {
+      headers: { authorization: "Bearer " + creator.token }
+    });
+    assert.equal(creatorLeadOnlyMessages.status, 200);
 
     const creatorOwnMessages = await request("/api/projects/" + ownProject.id + "/messages", {
       headers: { authorization: "Bearer " + creator.token }
