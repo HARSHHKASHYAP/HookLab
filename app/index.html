@@ -127,6 +127,48 @@ details{border-top:1px solid var(--line);padding-top:12px}
 @media(max-width:760px){.admin-hq-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-hq-health{grid-template-columns:1fr auto}.admin-hq-health-detail:last-child{grid-column:1/-1;grid-row:auto}}
 @media(max-width:520px){.admin-hq-actions{grid-template-columns:1fr}.admin-hq-action{min-height:85px}.admin-hq-checks>div{grid-template-columns:30px 1fr}.admin-hq-checks em{grid-column:2}.admin-hq-review{grid-template-columns:auto 1fr}.admin-hq-review>strong{display:none}}
 
+
+/* HOOKLAB WORKSPACE — immersive 3D depth system for every module */
+:root{--depth-glow:rgba(255,79,163,.19);--depth-edge:#ff78b966}
+body:after{content:"";position:fixed;z-index:-1;inset:-20%;pointer-events:none;background:radial-gradient(ellipse at 18% 30%,#ff4fa312,transparent 28%),radial-gradient(ellipse at 82% 65%,#62e8ef12,transparent 30%);filter:blur(35px);animation:workspaceAurora 18s ease-in-out infinite alternate}
+@keyframes workspaceAurora{to{transform:translate3d(2%,-2%,0) scale(1.06)}}
+.shell{perspective:1400px}
+.top{position:relative}
+.top:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--pink),var(--cyan),transparent);opacity:.75}
+.brand{transform:translateZ(18px);text-shadow:0 3px 0 #08081b,0 0 26px #ff4fa366}
+.panel{isolation:isolate;transform-style:preserve-3d;overflow:hidden}
+.panel:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:radial-gradient(420px circle at var(--pointer-x,0%) var(--pointer-y,0%),#ff4fa318,transparent 65%),linear-gradient(125deg,#ffffff09,transparent 35%,transparent 70%,#62e8ef08)}
+.panel:after{content:"";position:absolute;top:-75px;right:-65px;width:180px;height:180px;border:1px solid #ffffff12;border-radius:42%;transform:rotate(32deg);box-shadow:0 0 0 18px #ffffff04,0 0 0 38px #ffffff03;pointer-events:none;z-index:-1}
+.panel:hover{border-color:#ff78b977;box-shadow:0 18px 0 #0b0a20,0 34px 62px #07071799,0 0 28px #ff4fa31a}
+.tabs{box-shadow:0 15px 35px #08071955}
+.tabs button{position:relative;overflow:hidden}
+.tabs button:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent,#ffffff22,transparent);transform:translateX(-120%);transition:transform .55s}
+.tabs button:hover:after{transform:translateX(120%)}
+.admin-kpi,.admin-pipeline-step,.admin-hq-action,.project-template,.admin-hero-symbol,.project-launch-art{transform-style:preserve-3d;transition:transform .25s ease,border-color .25s,box-shadow .25s}
+.admin-kpi:hover,.admin-pipeline-step:hover,.admin-hq-action:hover,.project-template:hover{transform:perspective(900px) translateY(-6px) rotateX(2deg) rotateY(-1deg);box-shadow:0 15px 30px #05051688,0 0 25px #ff4fa322}
+.admin-kpi{position:relative;overflow:hidden}
+.admin-kpi:after{content:"";position:absolute;right:-25px;top:-35px;width:95px;height:95px;border:1px solid #ffffff16;border-radius:30px;transform:rotate(35deg);box-shadow:0 0 0 12px #ffffff04,0 0 0 25px #ffffff03;pointer-events:none}
+.admin-hero,.project-launch,.admin-hq-health{box-shadow:0 18px 0 #0b0a20,0 34px 65px #05051699,0 0 45px #ff4fa318}
+.admin-symbol-core,.launch-cube{transform-style:preserve-3d;filter:drop-shadow(0 18px 28px #ff4fa344)}
+.admin-symbol-ring,.launch-orbit{animation:orbitDrift 18s linear infinite}
+.orbit-b{animation-direction:reverse;animation-duration:24s}
+@keyframes orbitDrift{to{rotate:0 0 1 360deg}}
+.project-progress span{position:relative;overflow:hidden}
+.project-progress span:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent,#ffffff88,transparent);transform:translateX(-100%);animation:progressShine 3.5s ease-in-out infinite}
+@keyframes progressShine{60%,100%{transform:translateX(120%)}}
+.project-card,.admin-lead-card,.admin-earning-row{transition:transform .25s ease,border-color .25s,box-shadow .25s}
+.project-card:hover,.admin-lead-card:hover,.admin-earning-row:hover{transform:translateY(-3px);border-color:#62e8ef55}
+.workspace-reveal{opacity:0;transform:translateY(18px) scale(.99);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.75,.2,1)}
+.workspace-reveal.motion-visible{opacity:1;transform:translateY(0) scale(1)}
+[data-depth-card]{will-change:transform}
+[data-depth-card].depth-active{transform:perspective(850px) rotateX(var(--depth-y,0deg)) rotateY(var(--depth-x,0deg)) translateY(-5px);box-shadow:0 18px 36px #05051688,0 0 28px #62e8ef20}
+.item{transition:background .2s,border-color .2s;padding-inline:8px;border-radius:10px}
+.item:hover{background:#ffffff08;border-color:#62e8ef55}
+.btn{transform:translateZ(8px)}
+.btn:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+@media(max-width:780px){.panel:after{width:110px;height:110px;right:-48px;top:-48px}.admin-kpi:hover,.admin-pipeline-step:hover,.admin-hq-action:hover,.project-template:hover{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){body:after{animation:none}.workspace-reveal{opacity:1;transform:none;transition:none}[data-depth-card]{will-change:auto}.project-progress span:after{animation:none}.admin-symbol-ring,.launch-orbit{animation:none}}
+
 </style>
 </head>
-<body><div class="shell"><header class="top"><div><div class="brand">HOOK<span>✳</span>LAB</div><small>CREATE. CONNECT. GROW.</small></div><div class="row"><span id="who" class="muted"></span><button id="logout" class="btn secondary hidden">Sign out</button></div></header><main id="app"><p class="status">Loading HookLab workspace…</p></main></div><script src="./api.js?v=hooklab-20261222-4"></script></body></html>
+<body><div class="shell"><header class="top"><div><div class="brand">HOOK<span>✳</span>LAB</div><small>CREATE. CONNECT. GROW.</small></div><div class="row"><span id="who" class="muted"></span><button id="logout" class="btn secondary hidden">Sign out</button></div></header><main id="app"><p class="status">Loading HookLab workspace…</p></main></div><script src="./api.js?v=hooklab-20261222-5"></script></body></html>
