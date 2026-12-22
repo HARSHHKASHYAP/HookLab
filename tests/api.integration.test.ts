@@ -492,6 +492,13 @@ test("API integration: health, registration, login and role boundaries", { skip:
 
     // Admins must not assign enquiries to creators whose accounts are disabled.
     await db.user.update({ where: { id: creatorIdentity.id }, data: { isActive: false } });
+    const publishInactiveCreator = await request("/api/creators/" + creatorProfile.id + "/publication", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
+      body: JSON.stringify({ isPublic: true })
+    });
+    assert.equal(publishInactiveCreator.status, 409);
+
     const assignInactiveCreator = await request("/api/leads/" + ownLead.id, {
       method: "PATCH",
       headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
