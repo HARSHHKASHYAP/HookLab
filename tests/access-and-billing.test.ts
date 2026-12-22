@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canCreatorAccessProject, isClientProjectOwner, isWorkspaceProject } from "../src/lib/access";
+import { canCreatorAccessProject, canManageUnassignedPlatformLeads, isClientProjectOwner, isWorkspaceProject } from "../src/lib/access";
 import { calculateInvoicePayment } from "../src/lib/invoice-payment";
 import {
   calculateCreatorEarning,
@@ -95,4 +95,15 @@ test("content must be approved and scheduled before publication", () => {
   assert.equal(validateContentTransition("APPROVED", "SCHEDULED", true), null);
   assert.equal(validateContentTransition("APPROVED", "PUBLISHED", true), "APPROVE_AND_SCHEDULE_BEFORE_PUBLISH");
   assert.equal(validateContentTransition("SCHEDULED", "PUBLISHED", true), null);
+});
+
+test("only the configured platform owner can access unassigned public leads", () => {
+  const previous = process.env.PLATFORM_ADMIN_USER_ID;
+  process.env.PLATFORM_ADMIN_USER_ID = "platform-owner";
+  assert.equal(canManageUnassignedPlatformLeads("platform-owner"), true);
+  assert.equal(canManageUnassignedPlatformLeads("other-admin"), false);
+  process.env.PLATFORM_ADMIN_USER_ID = "";
+  assert.equal(canManageUnassignedPlatformLeads("platform-owner"), false);
+  if (previous === undefined) delete process.env.PLATFORM_ADMIN_USER_ID;
+  else process.env.PLATFORM_ADMIN_USER_ID = previous;
 });
