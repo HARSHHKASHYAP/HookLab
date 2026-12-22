@@ -61,28 +61,45 @@ contentRouter.patch("/:postId", async (req, res, next) => {
     const existing = await prisma.contentPost.findFirst({ where: { id: id.data, organizationId: req.auth!.organizationId } });
     if (!existing) return res.status(404).json({ error: "Content item not found" });
     const data = parsed.data;
+
     if (req.auth!.role === Role.CLIENT) {
       if (!data.status || !canClientReviewContent(existing.status, data.status)) {
         return res.status(403).json({ error: "Clients can only approve or request changes on items awaiting review" });
       }
-      const post = await prisma.contentPost.update({ where: { id: existing.id }, data: { status: data.status, reviewNote: data.reviewNote ?? null }, select: { id: true, status: true, reviewNote: true, updatedAt: true } });
+      // Compare-and-set prevents a stale client review from overwriting a newer decision.
+      const updated = await prisma.contentPost.updateMany({
+        where: { id: existing.id, organizationId: req.auth!.organizationId, status: existing.status },
+        data: { status: data.status, reviewNote: data.reviewNote ?? null }
+      });
+      if (!updated.count) return res.status(409).json({ error: "Content status changed; refresh and review again" });
+      const post = await prisma.contentPost.findFirst({
+        where: { id: existing.id, organizationId: req.auth!.organizationId },
+        select: { id: true, status: true, reviewNote: true, updatedAt: true }
+      });
       return res.json({ post });
     }
+
     if (req.auth!.role !== Role.ADMIN && req.auth!.role !== Role.STAFF) return res.status(403).json({ error: "Not allowed" });
     const nextStatus = data.status ?? existing.status;
     const transitionError = validateContentTransition(existing.status, nextStatus, Boolean(data.scheduledAt || existing.scheduledAt));
     if (transitionError === "APPROVE_BEFORE_SCHEDULING") return res.status(400).json({ error: "Approve this content before scheduling" });
     if (transitionError === "SCHEDULE_DATE_REQUIRED") return res.status(400).json({ error: "Add a scheduled date before scheduling" });
     if (transitionError === "APPROVE_AND_SCHEDULE_BEFORE_PUBLISH") return res.status(400).json({ error: "Approve and schedule this content before marking it published" });
-    const post = await prisma.contentPost.update({
-      where: { id: existing.id },
+
+    // Keep the organization and previously-read status in the write condition.
+    const updated = await prisma.contentPost.updateMany({
+      where: { id: existing.id, organizationId: req.auth!.organizationId, status: existing.status },
       data: {
         title: data.title, platform: data.platform, format: data.format, campaign: data.campaign,
         caption: data.caption, assetUrl: data.assetUrl === undefined ? undefined : (data.assetUrl || null),
         scheduledAt: data.scheduledAt === undefined ? undefined : (data.scheduledAt ? new Date(data.scheduledAt) : null),
         status: nextStatus, reviewNote: data.reviewNote,
         publishedAt: nextStatus === ContentStatus.PUBLISHED ? (existing.publishedAt || new Date()) : undefined
-      },
+      }
+    });
+    if (!updated.count) return res.status(409).json({ error: "Content item changed; refresh and try again" });
+    const post = await prisma.contentPost.findFirst({
+      where: { id: existing.id, organizationId: req.auth!.organizationId },
       select: { id: true, title: true, platform: true, format: true, campaign: true, caption: true, assetUrl: true, scheduledAt: true, publishedAt: true, status: true, reviewNote: true, createdAt: true, updatedAt: true }
     });
     return res.json({ post });
