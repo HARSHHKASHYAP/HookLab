@@ -76,6 +76,38 @@ section:not(.ecosystem):after{content:"";position:absolute;left:50%;bottom:0;wid
 @media(max-width:520px){.theme-panel{width:100%;gap:7px}.theme-panel>span{flex:0 0 100%}.theme-choice{flex:1;justify-content:center;padding:9px 7px}.hero h1{font-size:clamp(43px,12vw,56px)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}body:before{display:none}}
 
+
+/* HookLab signature art direction: indigo + pop pink, solar yellow and ice cyan */
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Unbounded:wght@500;600;700;800&display=swap');
+:root{--bg:#11102b;--panel:#1b1940;--ink:#fffaff;--muted:#b8b4d5;--blue:#ff4fa3;--cyan:#62e8ef;--line:#ffffff24;--accent-a:#ff4fa3;--accent-b:#62e8ef;--glow:rgba(255,79,163,.22);--surface:rgba(27,25,64,.82)}
+html[data-theme="aurora"]{--blue:#ff4fa3;--cyan:#62e8ef;--accent-a:#ff4fa3;--accent-b:#62e8ef;--glow:rgba(98,232,239,.2);--surface:rgba(27,25,64,.84)}
+html[data-theme="sunset"]{--blue:#ff4fa3;--cyan:#ffe36e;--accent-a:#ff4fa3;--accent-b:#ffe36e;--glow:rgba(255,227,110,.2);--surface:rgba(43,24,55,.84)}
+body{font-family:'Figtree',system-ui,sans-serif;background:radial-gradient(ellipse at 12% 10%,#42246a 0,transparent 34%),radial-gradient(ellipse at 92% 22%,#123d5d 0,transparent 30%),var(--bg)}
+body:before{opacity:.38;background:conic-gradient(from 90deg at 50% 50%,transparent 0 25%,rgba(255,79,163,.15),transparent 48% 75%,rgba(98,232,239,.13));filter:blur(90px)}
+header{background:rgba(17,16,43,.78);border-color:#ffffff25}
+.logo{font-family:'Unbounded','Figtree',sans-serif;font-size:20px;text-shadow:0 4px 0 #09091d,0 0 24px #ff4fa344}
+.logo span{color:#ff4fa3}
+nav{font-weight:700}
+.hero{perspective:1200px}
+.hero:before{background-image:linear-gradient(#8c83ff33 1px,transparent 1px),linear-gradient(90deg,#8c83ff33 1px,transparent 1px)}
+.hero h1,.section-head h2{font-family:'Unbounded','Figtree',sans-serif;letter-spacing:-.065em}
+.hero h1{line-height:1.04}
+.gradient{background:linear-gradient(100deg,#fff 5%,#ff80bd 42%,#ffe36e 72%,#62e8ef);background-clip:text;color:transparent}
+.eyebrow{color:#62e8ef}
+.btn{background:#ff4fa3;color:#210d29;border-radius:13px;box-shadow:0 5px 0 #9c2869,0 12px 25px #ff4fa333;font-weight:900;transition:transform .18s,box-shadow .18s}
+.btn:hover{transform:translateY(-4px);box-shadow:0 9px 0 #9c2869,0 18px 30px #ff4fa344}
+.btn.ghost{background:#302b60;color:#fffaff;border:1px solid #ffffff32;box-shadow:0 4px 0 #171433}
+.card,.eco-card,.price,.work-item{background:linear-gradient(145deg,#282452ed,#191735f2);border-color:#ffffff2b;border-radius:22px;box-shadow:0 10px 0 #0b0a20,0 22px 42px #07071766}
+.card:hover,.eco-card:hover,.price:hover,.work-item:hover{border-color:#ff4fa3;box-shadow:0 15px 0 #0b0a20,0 30px 55px #07071788,0 0 28px #ff4fa322}
+.num{color:#ffe36e}
+.theme-panel{border-color:#ffffff30;background:rgba(27,25,64,.86)}
+.theme-choice{font-family:'Figtree',sans-serif}
+.theme-choice[aria-pressed="true"]{border-color:#ffe36e;background:#ffe36e20;box-shadow:0 0 0 2px #ffe36e20}
+.theme-dot{background:linear-gradient(135deg,#ff4fa3,#ffe36e,#62e8ef)}
+.theme-dot.aurora{background:linear-gradient(135deg,#62e8ef,#8b79ff)}
+.theme-dot.sunset{background:linear-gradient(135deg,#ff4fa3,#ffe36e)}
+@media(prefers-reduced-motion:reduce){body:before{display:none}}
+
 </style>
 </head>
 <body>
