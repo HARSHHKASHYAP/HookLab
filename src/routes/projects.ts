@@ -170,7 +170,7 @@ projectsRouter.post("/:projectId/tasks", requireRoles(Role.ADMIN, Role.STAFF), a
     if (!project) return res.status(404).json({ error: "Project not found" });
     if (project.status === ProjectStatus.COMPLETED) return res.status(409).json({ error: "Completed projects are locked" });
     if (parsed.data.assignedCreatorId) {
-      const creator = await prisma.creatorProfile.findFirst({ where: { id: parsed.data.assignedCreatorId, isPublic: true, isAvailable: true }, select: { id: true } });
+      const creator = await prisma.creatorProfile.findFirst({ where: { id: parsed.data.assignedCreatorId, isPublic: true, isAvailable: true, user: { isActive: true } }, select: { id: true } });
       if (!creator) return res.status(400).json({ error: "Choose a published creator who is available" });
     }
     const count = await prisma.task.count({ where: { projectId: project.id } });
@@ -189,7 +189,7 @@ projectsRouter.patch("/:projectId/tasks/:taskId", requireRoles(Role.ADMIN, Role.
     if (!project) return res.status(404).json({ error: "Project not found" });
     if (project.status === ProjectStatus.COMPLETED) return res.status(409).json({ error: "Completed projects are locked" });
     if (parsed.data.assignedCreatorId) {
-      const creator = await prisma.creatorProfile.findFirst({ where: { id: parsed.data.assignedCreatorId, isPublic: true, isAvailable: true }, select: { id: true } });
+      const creator = await prisma.creatorProfile.findFirst({ where: { id: parsed.data.assignedCreatorId, isPublic: true, isAvailable: true, user: { isActive: true } }, select: { id: true } });
       if (!creator) return res.status(400).json({ error: "Choose a published creator who is available" });
     }
     const data = { ...parsed.data, dueAt: parsed.data.dueAt === undefined ? undefined : parsed.data.dueAt === null ? null : new Date(parsed.data.dueAt) };
