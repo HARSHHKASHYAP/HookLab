@@ -18,6 +18,7 @@ test("API integration: health, registration, login and role boundaries", { skip:
       ...process.env,
       PORT: String(port),
       AUTH_RATE_LIMIT: "100",
+      PUBLIC_LEAD_RATE_LIMIT: "100",
       JWT_SECRET: secret,
       CORS_ORIGIN: "http://localhost"
     },
@@ -40,6 +41,24 @@ test("API integration: health, registration, login and role boundaries", { skip:
       await wait(250);
     }
     assert.equal(ready, true, `API did not become ready: ${output}`);
+
+    // Public enquiry intake accepts valid consented submissions without a login.
+    const publicEnquiry = await request("/api/leads", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Public Integration",
+        phone: "9876543210",
+        email: "public-integration@example.test",
+        service: "Video editing",
+        message: "Please contact me about a creator campaign.",
+        consent: true
+      })
+    });
+    assert.equal(publicEnquiry.status, 201);
+    const publicEnquiryData = await publicEnquiry.json() as { message: string; lead: { id: string; status: string } };
+    assert.equal(publicEnquiryData.message, "Enquiry received");
+    assert.equal(publicEnquiryData.lead.status, "NEW");
 
     const suffix = randomUUID();
     const email = `client-${suffix}@example.test`;
