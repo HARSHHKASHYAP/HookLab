@@ -22,9 +22,12 @@ Replace `OWNER_EMAIL_HERE` with the exact email used at registration. Do not sha
 - CLIENT: sees and creates projects only in their own organization.
 - CREATOR: edits their own creator profile; may opt into the public creator directory.
 - STAFF: sees organization-scoped projects and enquiries.
-- ADMIN: sees organization projects and platform enquiries that have no organization assignment.
+- ADMIN: sees projects and enquiries in their own organization.
+- Platform owner: the single ADMIN user whose exact database User.id is configured as PLATFORM_ADMIN_USER_ID; this account can also review unassigned public website enquiries.
 
-Public website enquiries are stored as unassigned platform leads. Only ADMIN accounts can see those unassigned leads. Client accounts cannot read them.
+Public website enquiries are platform-wide customer data. They are visible only to the configured platform owner, not to every organization's ADMIN. Client-created briefs remain visible to their creator through the account-linked client brief view.
+
+After promoting the owner account, obtain its exact User.id from the trusted database console and set PLATFORM_ADMIN_USER_ID in the Render API environment. Do not put this ID in frontend code. If the variable is missing or does not match, unassigned public enquiries remain hidden (fail closed). Restart/redeploy the API after changing the environment variable.
 
 ## Frontend API URL
 
