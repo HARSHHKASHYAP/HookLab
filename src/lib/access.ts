@@ -17,3 +17,12 @@ export function canCreatorAccessProject(
 export function isWorkspaceProject(projectOrganizationId: string, userOrganizationId: string): boolean {
   return Boolean(userOrganizationId) && projectOrganizationId === userOrganizationId;
 }
+
+/**
+ * Unassigned public website enquiries are platform-wide customer data.
+ * Only the explicitly configured owner account may review them.
+ */
+export function canManageUnassignedPlatformLeads(userId: string): boolean {
+  const platformAdminUserId = process.env.PLATFORM_ADMIN_USER_ID;
+  return Boolean(platformAdminUserId && userId && userId === platformAdminUserId);
+}
