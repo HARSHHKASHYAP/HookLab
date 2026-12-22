@@ -54,7 +54,7 @@ The built-in Node test suite covers project access, invoice settlement, delivery
 1. Confirm the Render service is Live and its environment has `DATABASE_URL`, a strong `JWT_SECRET` (32+ characters), `CORS_ORIGIN=https://harshhkashyap.github.io`, and `NODE_ENV=production`.
 2. Confirm `/api/health` responds and `/api/health/ready` reports database readiness.
 3. Open the workspace, configure the public API URL and verify sign-in.
-4. Verify the owner's Admin membership using the controlled process in [Admin setup](docs/ADMIN-SETUP.md). Public signups must never be able to choose Admin.
+4. Verify the owner's Admin membership using the controlled process in [Admin setup](docs/ADMIN-SETUP.md). Set the exact owner User.id as PLATFORM_ADMIN_USER_ID in Render so only the platform owner can review unassigned public website enquiries. Public signups must never be able to choose Admin.
 5. Complete the applicable role-based smoke tests in [Launch checklist](docs/LAUNCH-CHECKLIST.md).
 6. Back up and plan migration of the Render Free PostgreSQL database before its expiry. Do not treat a free database as permanent.
 
