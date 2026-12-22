@@ -109,6 +109,26 @@ nav{font-weight:700}
 .theme-dot.sunset{background:linear-gradient(135deg,#ff4fa3,#ffe36e)}
 @media(prefers-reduced-motion:reduce){body:before{display:none}}
 
+
+/* HOOKLAB 3D WORLDWIDE — shared depth language across every public section */
+:root{--depth-pink:#ff4fa3;--depth-cyan:#62e8ef;--depth-yellow:#ffe36e}
+main>section{transform-style:preserve-3d}
+section .section-head h2{text-shadow:0 8px 30px #08071999}
+.card,.eco-card,.price,.work-item,.step,.creator,.academy-visual,.contact{transform-style:preserve-3d;backface-visibility:hidden}
+.card,.eco-card,.price,.work-item{will-change:transform}
+.work-item:after,.academy-visual:after,.creator:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(125deg,#ffffff12,transparent 34%,transparent 70%,#62e8ef0b);opacity:.75}
+.work-item:before{transition:transform .7s cubic-bezier(.2,.8,.2,1),box-shadow .4s}
+.work-item:hover:before{transform:rotate(38deg) scale(1.12) translateZ(28px);box-shadow:0 0 0 26px #ffffff0c,0 0 0 54px #ffffff08,0 0 60px var(--glow)}
+.card:hover,.eco-card:hover,.price:hover{transform:perspective(1000px) translateY(-8px) rotateX(2deg);box-shadow:0 26px 70px #0007,0 0 35px var(--glow)}
+.step{position:relative;transition:transform .3s ease,border-color .3s}
+.step:hover{transform:translateY(-6px) translateZ(18px);border-color:var(--accent-a)}
+.reveal-on-scroll{opacity:0;transform:translateY(22px) scale(.985);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.75,.2,1)}
+.reveal-on-scroll.is-visible{opacity:1;transform:translateY(0) scale(1)}
+.depth-surface{position:relative;isolation:isolate}
+.depth-surface:focus-within{box-shadow:0 0 0 2px var(--accent-b),0 20px 55px #0006}
+@media(max-width:800px){.card:hover,.eco-card:hover,.price:hover{transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.reveal-on-scroll{opacity:1;transform:none;transition:none}.work-item,.card,.eco-card,.price,.step{will-change:auto}}
+
 </style>
 </head>
 <body>
@@ -171,6 +191,22 @@ document.getElementById('year').textContent=new Date().getFullYear();
    card.addEventListener('pointerleave',()=>{
     card.style.setProperty('--tilt-x','0deg');card.style.setProperty('--tilt-y','0deg');
    });
+  });
+ }
+})();
+
+
+/* Accessible scroll reveals and pointer-lit 3D surfaces */
+(function(){
+ const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const reveal=[...document.querySelectorAll('main>section,.card,.eco-card,.price,.work-item,.step,.creator,.academy-visual,.contact')];
+ if(reduce||!('IntersectionObserver' in window)){reveal.forEach(el=>el.classList.add('is-visible'));return;}
+ const io=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');io.unobserve(entry.target);}}),{threshold:.08,rootMargin:'0px 0px -35px 0px'});
+ reveal.forEach((el,i)=>{el.classList.add('reveal-on-scroll');el.style.transitionDelay=Math.min(i%5,4)*55+'ms';io.observe(el);});
+ if(window.matchMedia('(pointer:fine)').matches){
+  document.querySelectorAll('.work-item,.eco-card,.price').forEach(el=>{
+   el.classList.add('depth-surface');
+   el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();el.style.setProperty('--pointer-x',((e.clientX-r.left)/r.width*100)+'%');el.style.setProperty('--pointer-y',((e.clientY-r.top)/r.height*100)+'%');});
   });
  }
 })();
