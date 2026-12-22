@@ -81,3 +81,57 @@ authRouter.get("/me", requireAuth, async (req, res, next) => {
     return res.json({ user, role: req.auth!.role, organizationId: req.auth!.organizationId });
   } catch (error) { next(error); }
 });
+
+
+const profileSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  name: z.string().trim().min(2).max(80),
+  email: z.string().trim().email().max(180).transform(v => v.toLowerCase()),
+  phone: z.string().trim().max(30).optional().nullable()
+});
+
+authRouter.patch("/profile", requireAuth, async (req, res, next) => {
+  try {
+    const parsed = profileSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Please provide a valid name, email, phone and current password" });
+    const user = await prisma.user.findUnique({ where: { id: req.auth!.userId } });
+    if (!user || !user.isActive || !(await bcrypt.compare(parsed.data.currentPassword, user.passwordHash))) {
+      return res.status(401).json({ error: "Current password is incorrect" });
+    }
+    const emailOwner = await prisma.user.findUnique({ where: { email: parsed.data.email }, select: { id: true } });
+    if (emailOwner && emailOwner.id !== user.id) return res.status(409).json({ error: "That email is already used by another account" });
+    const updated = await prisma.user.update({
+      where: { id: user.id },
+      data: { name: parsed.data.name, email: parsed.data.email, phone: parsed.data.phone?.trim() || null },
+      select: { id: true, name: true, email: true, phone: true }
+    });
+    return res.json({ user: updated });
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      return res.status(409).json({ error: "That email is already used by another account" });
+    }
+    return next(error);
+  }
+});
+
+const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: z.string().min(12).max(128)
+});
+
+authRouter.patch("/password", requireAuth, async (req, res, next) => {
+  try {
+    const parsed = passwordChangeSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "New password must be 12–128 characters" });
+    const user = await prisma.user.findUnique({ where: { id: req.auth!.userId } });
+    if (!user || !user.isActive || !(await bcrypt.compare(parsed.data.currentPassword, user.passwordHash))) {
+      return res.status(401).json({ error: "Current password is incorrect" });
+    }
+    if (await bcrypt.compare(parsed.data.newPassword, user.passwordHash)) {
+      return res.status(400).json({ error: "Choose a password different from your current password" });
+    }
+    const passwordHash = await bcrypt.hash(parsed.data.newPassword, 12);
+    await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+    return res.json({ message: "Password updated successfully. Sign out and sign in again on other devices." });
+  } catch (error) { return next(error); }
+});
