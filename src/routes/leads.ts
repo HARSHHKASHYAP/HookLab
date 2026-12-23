@@ -25,7 +25,9 @@ const leadSchema = z.object({
   brand: z.string().trim().max(120).optional(),
   service: z.string().trim().max(120).optional(),
   message: z.string().trim().max(2000).optional(),
-  consent: z.literal(true)
+  consent: z.literal(true),
+  // Hidden honeypot field: real visitors leave it empty; simple bots often fill every input.
+  website: z.string().max(200).optional()
 });
 
 // Public website intake. Leads are unassigned until reviewed by an administrator.
@@ -33,7 +35,9 @@ leadsRouter.post("/", publicLeadLimiter, async (req, res, next) => {
   try {
     const parsed = leadSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Please provide valid contact details and consent", details: parsed.error.flatten() });
-    const { consent, ...data } = parsed.data;
+    const { consent, website, ...data } = parsed.data;
+    // Return a normal success response without storing submissions caught by the honeypot.
+    if (website?.trim()) return res.status(201).json({ message: "Enquiry received" });
     const lead = await prisma.lead.create({
       data: { ...data, email: data.email || null, consentAt: new Date() },
       select: { id: true, status: true, createdAt: true }
