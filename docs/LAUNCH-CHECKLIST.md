@@ -7,7 +7,7 @@ Use this checklist before announcing the MVP publicly. A successful build or log
 - [x] Previous verified API quality baseline passed Prisma validation, Prisma Client generation, unit/integration tests, TypeScript type-check, production build and workspace JavaScript syntax. The current consolidated sprint branch still requires its own final verification.
 - [x] Latest production Docker image build passed in the API quality workflow (commit 4099d35).
 - [x] Unit tests cover project access, invoice settlement, delivery review, client final approval, creator earning calculations and payout-state transitions, plus Social Studio review/publishing rules and future-date scheduling validation.
-- [x] API integration tests run against an isolated PostgreSQL service: registration/login, duplicate signup, Admin self-promotion rejection, role permissions, client brief routing to the platform owner, client project/invoice privacy, creator task/message access, inactive creator publication guards and sequential Academy progress.
+- [x] API integration tests run against an isolated PostgreSQL service: registration/login, duplicate signup, Admin self-promotion rejection, role permissions, client brief routing to the platform owner, client project/invoice privacy, creator task/message access, inactive creator publication guards, sequential Academy progress and final-delivery approval guards.
 - [x] Latest static site deployment completed successfully on GitHub Pages.
 - [x] Owner confirmed the live workspace Check API action reports API and database ready.
 - [ ] Complete live Client, Creator and Admin role-based smoke tests.
