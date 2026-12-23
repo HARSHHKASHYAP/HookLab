@@ -40,7 +40,6 @@ collaborationsRouter.post("/", requireAuth, requireRoles(Role.ADMIN, Role.STAFF,
     const existing = await prisma.creatorCollaboration.findFirst({
       where: {
         organizationId: req.auth!.organizationId,
-        requesterUserId: req.auth!.userId,
         creatorProfileId: creator.id,
         status: CollaborationStatus.PENDING
       },
@@ -59,7 +58,12 @@ collaborationsRouter.post("/", requireAuth, requireRoles(Role.ADMIN, Role.STAFF,
       select: { id: true, subject: true, message: true, status: true, createdAt: true }
     });
     return res.status(201).json({ collaboration });
-  } catch (error) { return next(error); }
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      return res.status(409).json({ error: "You already have a pending request for this creator" });
+    }
+    return next(error);
+  }
 });
 
 collaborationsRouter.get("/mine", requireAuth, requireRoles(Role.ADMIN, Role.STAFF, Role.CLIENT), async (req, res, next) => {
