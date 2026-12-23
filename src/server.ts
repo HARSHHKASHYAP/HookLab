@@ -34,7 +34,7 @@ app.use(cors({ origin: (origin, callback) => {
 } }));
 app.use(express.json({ limit: "32kb" }));
 
-// A tighter limit on authentication endpoints reduces password-guessing and signup abuse.
+// A tighter limit on sensitive authentication actions reduces password-guessing and signup abuse.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: Number(process.env.AUTH_RATE_LIMIT || 10),
@@ -42,8 +42,7 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "Too many authentication attempts. Please try again later." }
 });
-// Apply the stricter password/signup limiter only to sensitive auth actions.
- // Authenticated identity reads should not consume the login-attempt budget.
+// Apply the stricter limiter only to sensitive auth actions; identity reads use the general API limit.
 app.use("/api/auth/login", authLimiter);
 app.use("/api/auth/register", authLimiter);
 app.use("/api/auth/profile", authLimiter);
