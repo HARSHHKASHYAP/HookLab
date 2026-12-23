@@ -26,7 +26,7 @@ HookLab is a creative-services and creator-operations platform being built in pr
 | Social Media Studio | Organization-scoped content planner and DRAFT → IN_REVIEW → APPROVED → SCHEDULED → PUBLISHED workflow; publishing is manual |
 | AI Studio | Local creative-starter tool for short-form scripts and captions; no external AI model/API connected |
 | Academy | Six courses, 40 lessons, practical tasks, learning outcomes, final projects and saved learner progress |
-| Business Network | Public creator discovery; brand/agency profiles and direct collaboration marketplace still need expansion |
+| Business Network | Public creator discovery; global creator publication and review are restricted to the configured platform owner; brand/agency profiles and direct collaboration marketplace still need expansion |
 | Admin HQ | User, enquiry, project, billing, finance and activity views |
 | AI course videos | Six planned intro videos; generation is waiting for Canva AI limit reset |
 | Privacy and Terms | Published at `/privacy.html` and `/terms.html`, linked in the public footer |\n| Automated social publishing, payment collection, private file uploads and external AI generation | Not implemented |

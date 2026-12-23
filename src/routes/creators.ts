@@ -3,6 +3,7 @@ import { Role } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { requireAuth, requireRoles } from "../middleware/auth";
+import { canManageUnassignedPlatformLeads } from "../lib/access";
 
 export const creatorsRouter = Router();
 
@@ -35,8 +36,9 @@ creatorsRouter.get("/public", async (req, res, next) => {
 });
 
 
-creatorsRouter.get("/review", requireAuth, requireRoles(Role.ADMIN), async (_req, res, next) => {
+creatorsRouter.get("/review", requireAuth, requireRoles(Role.ADMIN), async (req, res, next) => {
   try {
+    if (!canManageUnassignedPlatformLeads(req.auth!.userId)) return res.status(403).json({ error: "Platform owner access required" });
     const creators = await prisma.creatorProfile.findMany({
       orderBy: [{ isPublic: "asc" }, { updatedAt: "desc" }],
       take: 200,
@@ -48,6 +50,7 @@ creatorsRouter.get("/review", requireAuth, requireRoles(Role.ADMIN), async (_req
 
 creatorsRouter.patch("/:creatorId/publication", requireAuth, requireRoles(Role.ADMIN), async (req, res, next) => {
   try {
+    if (!canManageUnassignedPlatformLeads(req.auth!.userId)) return res.status(403).json({ error: "Platform owner access required" });
     const creatorId = z.string().min(1).max(30).safeParse(req.params.creatorId);
     const parsed = z.object({ isPublic: z.boolean() }).safeParse(req.body);
     if (!creatorId.success || !parsed.success) return res.status(400).json({ error: "Invalid creator publication update" });
