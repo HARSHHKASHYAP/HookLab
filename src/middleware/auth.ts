@@ -29,7 +29,8 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     if (typeof decoded !== "object" || decoded === null ||
         typeof decoded.userId !== "string" || !decoded.userId ||
         typeof decoded.organizationId !== "string" || !decoded.organizationId ||
-        typeof decoded.role !== "string" || !validRoles.has(decoded.role)) {
+        typeof decoded.role !== "string" || !validRoles.has(decoded.role) ||
+        (decoded.sessionVersion !== undefined && (typeof decoded.sessionVersion !== "number" || !Number.isSafeInteger(decoded.sessionVersion) || decoded.sessionVersion < 0))) {
       return res.status(401).json({ error: "Invalid session" });
     }
 
@@ -37,9 +38,10 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     // workspace memberships cannot continue using an otherwise-valid JWT.
     const membership = await prisma.membership.findUnique({
       where: { userId_organizationId: { userId: decoded.userId, organizationId: decoded.organizationId } },
-      select: { role: true, isActive: true, user: { select: { isActive: true } } }
+      select: { role: true, isActive: true, user: { select: { isActive: true, sessionVersion: true } } }
     });
-    if (!membership || !membership.isActive || !membership.user.isActive || membership.role !== decoded.role) {
+    if (!membership || !membership.isActive || !membership.user.isActive || membership.role !== decoded.role ||
+        (decoded.sessionVersion ?? 0) !== membership.user.sessionVersion) {
       return res.status(401).json({ error: "Session is no longer active" });
     }
 
