@@ -20,6 +20,7 @@ test("API integration: health, registration, login and role boundaries", { skip:
       AUTH_RATE_LIMIT: "100",
       PUBLIC_LEAD_RATE_LIMIT: "100",
       PROJECT_MESSAGE_RATE_LIMIT: "2",
+      CLIENT_BRIEF_RATE_LIMIT: "2",
       JWT_SECRET: secret,
       CORS_ORIGIN: "http://localhost"
     },
@@ -111,6 +112,25 @@ test("API integration: health, registration, login and role boundaries", { skip:
     const identity = await me.json() as { role: string; organizationId: string };
     assert.equal(identity.role, "CLIENT");
     assert.equal(identity.organizationId, registered.organization.id);
+    
+    // Client briefs are rate-limited per authenticated account.
+    const clientBriefHeaders = { authorization: "Bearer " + registered.token, "content-type": "application/json" };
+    const clientBriefBody = JSON.stringify({
+      service: "Creator campaign",
+      message: "Please prepare a campaign proposal for our launch.",
+      phone: "9876543210",
+      consent: true
+    });
+    for (let i = 0; i < 2; i++) {
+      const brief = await request("/api/leads/client", {
+        method: "POST", headers: clientBriefHeaders, body: clientBriefBody
+      });
+      assert.equal(brief.status, 201);
+    }
+    const rateLimitedBrief = await request("/api/leads/client", {
+      method: "POST", headers: clientBriefHeaders, body: clientBriefBody
+    });
+    assert.equal(rateLimitedBrief.status, 429);
 
     const duplicate = await request("/api/auth/register", {
       method: "POST",

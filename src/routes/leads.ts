@@ -8,6 +8,17 @@ import { canManageUnassignedPlatformLeads } from "../lib/access";
 
 export const leadsRouter = Router();
 
+// Authenticated client briefs create persistent CRM records. Limit each account
+// independently so one client cannot flood the enquiry pipeline.
+const clientBriefLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.CLIENT_BRIEF_RATE_LIMIT || 5),
+  keyGenerator: req => req.auth!.userId,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many briefs from this account. Please try again later." }
+});
+
 // Public enquiry forms are exposed to the internet; keep automated spam from
 // overwhelming the lead inbox while leaving authenticated workspace flows alone.
 const publicLeadLimiter = rateLimit({
@@ -54,7 +65,7 @@ const clientBriefSchema = z.object({
   message: z.string().trim().min(10).max(2000),
   consent: z.literal(true)
 });
-leadsRouter.post("/client", requireAuth, requireRoles(Role.CLIENT, Role.ADMIN, Role.STAFF), async (req, res, next) => {
+leadsRouter.post("/client", requireAuth, requireRoles(Role.CLIENT, Role.ADMIN, Role.STAFF), clientBriefLimiter, async (req, res, next) => {
   try {
     const parsed = clientBriefSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Please complete the brief and consent", details: parsed.error.flatten() });

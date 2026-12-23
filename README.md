@@ -19,7 +19,7 @@ HookLab is a creative-services and creator-operations platform being built in pr
 | API and database | Node.js, Express, TypeScript, Prisma and PostgreSQL; deployment must be checked in Render |
 | Authentication | Email/password, bcrypt password hashes, signed JWTs and role-aware access |
 | Workspace | Client, Creator, Staff and Admin role-aware views; preconfigured live API URL |
-| Agency and Client Portal | Enquiries, briefs, projects, milestones, assigned tasks and project conversations; authenticated message sends are rate-limited per account |
+| Agency and Client Portal | Enquiries, briefs, projects, milestones, assigned tasks and project conversations; authenticated message sends and client brief submissions are rate-limited per account |
 | Creator Marketplace | Creator profiles, opt-in public directory, brief assignment and creator enquiry workflow |
 | Creator finance | Internal earnings ledger and status tracking; no money transfer |
 | Billing | Invoice creation and manual payment records; no payment gateway or card collection |
