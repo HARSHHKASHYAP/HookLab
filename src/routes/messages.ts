@@ -1,4 +1,5 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { Role } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
@@ -7,6 +8,17 @@ import { canCreatorAccessProject, isClientProjectOwner } from "../lib/access";
 
 export const messagesRouter = Router();
 messagesRouter.use(requireAuth);
+
+// Project conversations are authenticated, but still need an account-level send limit
+// so a compromised session or runaway client cannot flood a workspace inbox.
+const projectMessageLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: Number(process.env.PROJECT_MESSAGE_RATE_LIMIT || 30),
+  keyGenerator: req => req.auth!.userId,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many messages. Please wait a minute before sending again." }
+});
 
 async function accessibleProject(projectId: string, userId: string, role: Role, organizationId: string) {
   const project = await prisma.project.findUnique({
@@ -52,7 +64,7 @@ const messageSchema = z.object({
   content: z.string().trim().min(1).max(2000)
 });
 
-messagesRouter.post("/:projectId/messages", async (req, res, next) => {
+messagesRouter.post("/:projectId/messages", projectMessageLimiter, async (req, res, next) => {
   try {
     const parsedId = z.string().min(1).max(30).safeParse(req.params.projectId);
     const parsedBody = messageSchema.safeParse(req.body);
