@@ -47,7 +47,7 @@ node --check app/api.js
 docker build -t hooklab-api:local .
 ```
 
-The Business Network now includes organization-scoped brand/agency profiles, public opt-in directory listings and HTTP(S)-only website links. The built-in Node test suite covers organization profile isolation and public directory privacy, as well as project access, invoice settlement, delivery review, client final approval, creator earning calculations and payout-state transitions, plus Social Studio approval and publishing rules. Set `DATABASE_URL`, `JWT_SECRET` and `RUN_API_INTEGRATION=true` to run the API integration test against a migrated test database. GitHub Actions provisions a temporary PostgreSQL database, applies migrations, and runs the integration checks on relevant changes. The integration test creates disposable test records; use only a test database.
+The Business Network includes organization-scoped brand/agency profiles, public opt-in directory listings, HTTP(S)-only website links, creator collaboration requests, organization-scoped request history and creator accept/decline inbox actions. The built-in Node test suite covers organization profile isolation and public directory privacy, as well as project access, invoice settlement, delivery review, client final approval, creator earning calculations and payout-state transitions, plus Social Studio approval and publishing rules. Set `DATABASE_URL`, `JWT_SECRET` and `RUN_API_INTEGRATION=true` to run the API integration test against a migrated test database. GitHub Actions provisions a temporary PostgreSQL database, applies migrations, and runs the integration checks on relevant changes. The integration test creates disposable test records; use only a test database.
 
 ## Deployment and launch checks
 
