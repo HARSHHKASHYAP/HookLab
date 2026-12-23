@@ -9,7 +9,9 @@ export const creatorsRouter = Router();
 const profileSchema = z.object({
   bio: z.string().trim().max(1000).nullable().optional(),
   skills: z.array(z.string().trim().min(1).max(40)).max(15).optional(),
-  portfolioUrl: z.string().url().max(500).nullable().optional(),
+  portfolioUrl: z.string().url().max(500).refine(value => {
+    try { return ["http:", "https:"].includes(new URL(value).protocol); } catch { return false; }
+  }, "Portfolio URL must use http or https").nullable().optional(),
   instagramHandle: z.string().trim().max(50).regex(/^@?[a-zA-Z0-9._]*$/).nullable().optional(),
   city: z.string().trim().max(100).nullable().optional(),
   isAvailable: z.boolean().optional()
