@@ -112,12 +112,32 @@ academyRouter.patch("/:courseId/progress", async (req, res, next) => {
     if (!course) return res.status(404).json({ error: "Course not found" });
     if (parsed.data.completedLessons > course.lessons) return res.status(400).json({ error: "Progress exceeds course lesson count" });
     const existing = await prisma.courseEnrollment.findUnique({
-      where: { userId_organizationId_courseId: { userId: req.auth!.userId, organizationId: req.auth!.organizationId, courseId: course.id } }
+      where: { userId_organizationId_courseId: { userId: req.auth!.userId, organizationId: req.auth!.organizationId, courseId: course.id } },
+      select: { id: true, completedLessons: true }
     });
     if (!existing) return res.status(404).json({ error: "Enroll in this course first" });
-    const enrollment = await prisma.courseEnrollment.update({
+    // Progress is sequential: one lesson at a time. Accept the current value as
+    // an idempotent retry, but never allow clients to jump to the end of a course.
+    if (parsed.data.completedLessons === existing.completedLessons) {
+      const enrollment = await prisma.courseEnrollment.findUnique({
+        where: { id: existing.id },
+        select: { id: true, courseId: true, completedLessons: true, enrolledAt: true, completedAt: true }
+      });
+      return res.json({ enrollment });
+    }
+    if (parsed.data.completedLessons !== existing.completedLessons + 1) {
+      return res.status(409).json({ error: "Complete lessons in order, one lesson at a time" });
+    }
+    const updated = await prisma.courseEnrollment.updateMany({
+      where: { id: existing.id, completedLessons: existing.completedLessons },
+      data: {
+        completedLessons: parsed.data.completedLessons,
+        completedAt: parsed.data.completedLessons === course.lessons ? new Date() : null
+      }
+    });
+    if (!updated.count) return res.status(409).json({ error: "Course progress changed. Refresh and continue with the next lesson." });
+    const enrollment = await prisma.courseEnrollment.findUnique({
       where: { id: existing.id },
-      data: { completedLessons: parsed.data.completedLessons, completedAt: parsed.data.completedLessons === course.lessons ? new Date() : null },
       select: { id: true, courseId: true, completedLessons: true, enrolledAt: true, completedAt: true }
     });
     return res.json({ enrollment });
