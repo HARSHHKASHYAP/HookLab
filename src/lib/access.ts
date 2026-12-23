@@ -1,9 +1,10 @@
 export type ProjectAccessRecord = {
   sourceLead?: { createdByUserId?: string | null; assignedCreatorId?: string | null } | null;
+  clientUserId?: string | null;
 };
 
 export function isClientProjectOwner(project: ProjectAccessRecord, userId: string): boolean {
-  return Boolean(userId) && project.sourceLead?.createdByUserId === userId;
+  return Boolean(userId) && (project.clientUserId === userId || project.sourceLead?.createdByUserId === userId);
 }
 
 export function canCreatorAccessProject(
