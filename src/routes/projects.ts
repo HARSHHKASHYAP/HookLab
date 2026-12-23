@@ -282,7 +282,7 @@ projectsRouter.patch("/:projectId/client-approval", requireRoles(Role.CLIENT), a
       const latestEligibility = validateClientFinalReview(ProjectStatus.REVIEW, latest.tasks.map(task => task.deliveryStatus));
       if (!latestEligibility.ok) return false;
       const updated = await tx.project.updateMany({
-        where: { id: project.id, status: ProjectStatus.REVIEW, sourceLead: { is: { createdByUserId: req.auth!.userId } } },
+        where: { id: project.id, status: ProjectStatus.REVIEW, OR: [{ clientUserId: req.auth!.userId }, { sourceLead: { is: { createdByUserId: req.auth!.userId } } }] },
         data: {
           clientApprovalStatus: parsed.data.status,
           clientReviewNote: parsed.data.reviewNote?.trim() || null,
