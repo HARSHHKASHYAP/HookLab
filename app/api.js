@@ -369,10 +369,12 @@ document.querySelectorAll("[data-load-conversation]").forEach(el=>el.onclick=asy
    try{
     button.disabled=true;
     const payload=Object.fromEntries(new FormData(form).entries());
-    await request("/api/projects/"+encodeURIComponent(projectId)+"/messages",{method:"POST",body:JSON.stringify(payload)});
-    const refreshed=await request("/api/projects/"+encodeURIComponent(projectId)+"/messages");
-    panel.innerHTML=renderMessages(refreshed.messages)+'<form class="projectMessageForm" data-project-id="'+esc(projectId)+'" style="margin-top:12px"><div class="field"><label>Write a message</label><textarea name="content" minlength="1" maxlength="2000" required placeholder="Share an update or ask a question"></textarea></div><button class="btn secondary">Send message</button></form>';
-    bindMessageForm(panel.querySelector(".projectMessageForm"));
+    const sent=await request("/api/projects/"+encodeURIComponent(projectId)+"/messages",{method:"POST",body:JSON.stringify(payload)});
+    panel.querySelector("p.muted")?.remove();
+    const message=sent.message,item=document.createElement("div");
+    item.className="item";
+    item.innerHTML='<div style="flex:1"><b>You</b><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(message.content)+'</div></div><small>'+new Date(message.createdAt).toLocaleString()+'</small>';
+    panel.insertBefore(item,form);form.reset();button.disabled=false;
    }catch(error){button.disabled=false;alert(error.message);}
   };
  };
