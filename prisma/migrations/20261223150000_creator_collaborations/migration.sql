@@ -34,3 +34,8 @@ FOREIGN KEY ("requesterUserId") REFERENCES "User"("id") ON DELETE CASCADE ON UPD
 ALTER TABLE "CreatorCollaboration"
 ADD CONSTRAINT "CreatorCollaboration_creatorProfileId_fkey"
 FOREIGN KEY ("creatorProfileId") REFERENCES "CreatorProfile"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- Prevent concurrent duplicate pending requests from different members of the same organization.
+CREATE UNIQUE INDEX "CreatorCollaboration_pending_org_creator_key"
+ON "CreatorCollaboration"("organizationId", "creatorProfileId")
+WHERE "status" = 'PENDING';
