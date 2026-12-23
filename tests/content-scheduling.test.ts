@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasFutureSchedule } from "../src/lib/content-workflow";
+import { canClientReviewContent, hasFutureSchedule, validateContentTransition } from "../src/lib/content-workflow";
 
 test("social content scheduling requires a valid future date", () => {
   const now = new Date("2026-12-23T12:00:00.000Z");
@@ -13,7 +13,6 @@ test("social content scheduling requires a valid future date", () => {
 });
 
 test("content workflow requires approval and a future date before scheduling", () => {
-  const { validateContentTransition, canClientReviewContent } = require("../src/lib/content-workflow") as typeof import("../src/lib/content-workflow");
   assert.equal(validateContentTransition("DRAFT", "SCHEDULED", true), "APPROVE_BEFORE_SCHEDULING");
   assert.equal(validateContentTransition("APPROVED", "SCHEDULED", false), "SCHEDULE_DATE_REQUIRED");
   assert.equal(validateContentTransition("APPROVED", "SCHEDULED", true), null);
