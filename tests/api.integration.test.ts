@@ -382,6 +382,26 @@ test("API integration: health, registration, login and role boundaries", { skip:
     const ownerCollaborationData = await ownerCollaborationList.json() as { collaborations: Array<{ id: string; status: string }> };
     assert.ok(ownerCollaborationData.collaborations.some(item => item.id === collaborationRequestData.collaboration.id && item.status === "ACCEPTED"));
 
+    const convertedCollaboration = await request("/api/collaborations/" + collaborationRequestData.collaboration.id + "/project", {
+      method: "POST",
+      headers: { authorization: "Bearer " + ownerToken }
+    });
+    assert.equal(convertedCollaboration.status, 201);
+    const convertedProjectData = await convertedCollaboration.json() as { project: { id: string; tasks: Array<{ assignedCreatorId: string | null }> } };
+    assert.equal(convertedProjectData.project.tasks.length, 1);
+    assert.equal(convertedProjectData.project.tasks[0].assignedCreatorId, creatorProfile.id);
+    const duplicateProjectConversion = await request("/api/collaborations/" + collaborationRequestData.collaboration.id + "/project", {
+      method: "POST",
+      headers: { authorization: "Bearer " + ownerToken }
+    });
+    assert.equal(duplicateProjectConversion.status, 409);
+
+    const otherOrgProjectConversion = await request("/api/collaborations/" + collaborationRequestData.collaboration.id + "/project", {
+      method: "POST",
+      headers: { authorization: "Bearer " + otherAdminToken }
+    });
+    assert.equal(otherOrgProjectConversion.status, 409);
+
     const creatorCannotCreateCollaboration = await request("/api/collaborations", {
       method: "POST",
       headers: { authorization: "Bearer " + creator.token, "content-type": "application/json" },
