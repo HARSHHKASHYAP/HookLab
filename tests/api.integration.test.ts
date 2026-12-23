@@ -462,6 +462,31 @@ test("API integration: health, registration, login and role boundaries", { skip:
     assert.equal(requesterApprovalData.project.status, "COMPLETED");
     assert.equal(requesterApprovalData.project.clientApprovalStatus, "APPROVED");
 
+    // Final approval must re-check every task in the same write as project completion.
+    const pendingDeliveryProject = await db.project.create({
+      data: {
+        name: "Final approval delivery race guard",
+        organizationId: registered.organization.id,
+        clientUserId: registered.user.id,
+        status: "REVIEW",
+        tasks: { create: { title: "Delivery awaiting review", deliveryStatus: "IN_REVIEW" } }
+      },
+      select: { id: true, tasks: { select: { id: true } } }
+    });
+    const earlyFinalApproval = await request("/api/projects/" + pendingDeliveryProject.id + "/client-approval", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + registered.token, "content-type": "application/json" },
+      body: JSON.stringify({ status: "APPROVED" })
+    });
+    assert.equal(earlyFinalApproval.status, 409);
+    await db.task.update({ where: { id: pendingDeliveryProject.tasks[0].id }, data: { deliveryStatus: "APPROVED" } });
+    const finalApprovalAfterDelivery = await request("/api/projects/" + pendingDeliveryProject.id + "/client-approval", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + registered.token, "content-type": "application/json" },
+      body: JSON.stringify({ status: "APPROVED" })
+    });
+    assert.equal(finalApprovalAfterDelivery.status, 200);
+
     const creatorCannotCreateCollaboration = await request("/api/collaborations", {
       method: "POST",
       headers: { authorization: "Bearer " + creator.token, "content-type": "application/json" },
