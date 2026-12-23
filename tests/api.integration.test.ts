@@ -195,6 +195,39 @@ test("API integration: health, registration, login and role boundaries", { skip:
     });
     assert.equal(rateLimitedBrief.status, 429);
 
+    // Client-created briefs are global intake: only the configured platform owner
+    // can review and convert them, while the submitting client keeps project access.
+    const savedClientBrief = await db.lead.findFirst({
+      where: { createdByUserId: registered.user.id, organizationId: null },
+      select: { id: true }
+    });
+    assert.ok(savedClientBrief);
+    const ownerBriefList = await request("/api/leads", {
+      headers: { authorization: "Bearer " + ownerToken }
+    });
+    assert.equal(ownerBriefList.status, 200);
+    const ownerBriefData = await ownerBriefList.json() as { leads: Array<{ id: string }> };
+    assert.ok(ownerBriefData.leads.some(item => item.id === savedClientBrief?.id));
+    const otherAdminBriefList = await request("/api/leads", {
+      headers: { authorization: "Bearer " + otherAdminToken }
+    });
+    assert.equal(otherAdminBriefList.status, 200);
+    const otherAdminBriefData = await otherAdminBriefList.json() as { leads: Array<{ id: string }> };
+    assert.ok(!otherAdminBriefData.leads.some(item => item.id === savedClientBrief?.id));
+
+    const convertedClientBrief = await request("/api/leads/" + savedClientBrief!.id + "/convert", {
+      method: "POST",
+      headers: { authorization: "Bearer " + ownerToken }
+    });
+    assert.equal(convertedClientBrief.status, 201);
+    const convertedClientBriefData = await convertedClientBrief.json() as { project: { id: string } };
+    const clientProjectsAfterConversion = await request("/api/projects", {
+      headers: { authorization: "Bearer " + registered.token }
+    });
+    assert.equal(clientProjectsAfterConversion.status, 200);
+    const clientProjectsData = await clientProjectsAfterConversion.json() as { projects: Array<{ id: string }> };
+    assert.ok(clientProjectsData.projects.some(item => item.id === convertedClientBriefData.project.id));
+
     const duplicate = await request("/api/auth/register", {
       method: "POST",
       headers: { "content-type": "application/json" },
