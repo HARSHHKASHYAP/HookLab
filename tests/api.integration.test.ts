@@ -13,6 +13,17 @@ test("API integration: health, registration, login and role boundaries", { skip:
   const base = `http://127.0.0.1:${port}`;
   const secret = "hooklab-ci-integration-secret-at-least-32-characters";
   const db = new PrismaClient();
+  const ownerOrg = await db.organization.create({ data: { name: "HookLab Platform Owner Test" } });
+  const ownerUser = await db.user.create({
+    data: { name: "Platform Owner Test", email: "platform-owner-" + randomUUID() + "@example.test", passwordHash: "integration-only" }
+  });
+  await db.membership.create({ data: { userId: ownerUser.id, organizationId: ownerOrg.id, role: "ADMIN" } });
+  const otherAdminOrg = await db.organization.create({ data: { name: "Other Admin Workspace" } });
+  const otherAdminUser = await db.user.create({
+    data: { name: "Other Admin Test", email: "other-admin-" + randomUUID() + "@example.test", passwordHash: "integration-only" }
+  });
+  await db.membership.create({ data: { userId: otherAdminUser.id, organizationId: otherAdminOrg.id, role: "ADMIN" } });
+
   const child = spawn(process.execPath, ["--import", "tsx", "src/server.ts"], {
     env: {
       ...process.env,
@@ -21,6 +32,7 @@ test("API integration: health, registration, login and role boundaries", { skip:
       PUBLIC_LEAD_RATE_LIMIT: "100",
       PROJECT_MESSAGE_RATE_LIMIT: "2",
       CLIENT_BRIEF_RATE_LIMIT: "2",
+      PLATFORM_ADMIN_USER_ID: ownerUser.id,
       JWT_SECRET: secret,
       CORS_ORIGIN: "http://localhost"
     },
@@ -32,6 +44,15 @@ test("API integration: health, registration, login and role boundaries", { skip:
 
   const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
   const request = async (path: string, init?: RequestInit) => fetch(base + path, init);
+  const ownerToken = jwt.sign(
+    { userId: ownerUser.id, role: "ADMIN", organizationId: ownerOrg.id, sessionVersion: 0 },
+    secret, { expiresIn: "2h", issuer: "hooklab-api", audience: "hooklab-app" }
+  );
+  const otherAdminToken = jwt.sign(
+    { userId: otherAdminUser.id, role: "ADMIN", organizationId: otherAdminOrg.id, sessionVersion: 0 },
+    secret, { expiresIn: "2h", issuer: "hooklab-api", audience: "hooklab-app" }
+  );
+
   try {
     let ready = false;
     for (let attempt = 0; attempt < 60; attempt++) {
@@ -208,6 +229,25 @@ test("API integration: health, registration, login and role boundaries", { skip:
       data: { userId: creatorIdentity.id, isPublic: false, city: "Kanpur", bio: "Integration creator", skills: ["UGC", "Editing"] }
     });
 
+
+    // Global Creator Network moderation is reserved for the configured platform owner.
+    const ownerReview = await request("/api/creators/review", { headers: { authorization: "Bearer " + ownerToken } });
+    assert.equal(ownerReview.status, 200);
+    const nonOwnerReview = await request("/api/creators/review", { headers: { authorization: "Bearer " + otherAdminToken } });
+    assert.equal(nonOwnerReview.status, 403);
+    const nonOwnerPublish = await request("/api/creators/" + creatorProfile.id + "/publication", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + otherAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({ isPublic: true })
+    });
+    assert.equal(nonOwnerPublish.status, 403);
+    const ownerPublish = await request("/api/creators/" + creatorProfile.id + "/publication", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + ownerToken, "content-type": "application/json" },
+      body: JSON.stringify({ isPublic: true })
+    });
+    assert.equal(ownerPublish.status, 200);
+
     // Creator Network must expose only admin-published profiles and safe public fields.
     const privateDirectory = await request("/api/creators/public");
     assert.equal(privateDirectory.status, 200);
@@ -235,7 +275,7 @@ test("API integration: health, registration, login and role boundaries", { skip:
     });
     assert.equal(creatorCannotPublish.status, 403);
 
-    await db.creatorProfile.update({ where: { id: creatorProfile.id }, data: { isPublic: true } });
+    // The platform owner publication above makes the creator visible.
     const publicDirectory = await request("/api/creators/public?city=Kanpur");
     assert.equal(publicDirectory.status, 200);
     const publicDirectoryData = await publicDirectory.json() as { creators: Array<Record<string, unknown> & { id: string }> };
