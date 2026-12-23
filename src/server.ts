@@ -42,7 +42,12 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "Too many authentication attempts. Please try again later." }
 });
-app.use("/api/auth", authLimiter);
+// Apply the stricter password/signup limiter only to sensitive auth actions.
+ // Authenticated identity reads should not consume the login-attempt budget.
+app.use("/api/auth/login", authLimiter);
+app.use("/api/auth/register", authLimiter);
+app.use("/api/auth/profile", authLimiter);
+app.use("/api/auth/password", authLimiter);
 app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standardHeaders: "draft-7", legacyHeaders: false }));
 
 app.get("/api/health", (_req, res) => res.json({ status: "ok", service: "hooklab-api", timestamp: new Date().toISOString() }));
