@@ -8,6 +8,11 @@ import { canManageUnassignedPlatformLeads } from "../lib/access";
 
 export const authRouter = Router();
 
+async function recordAuthEvent(type: "LOGIN_SUCCESS" | "LOGIN_FAILURE" | "PASSWORD_CHANGED", userId?: string) {
+  // Telemetry must never block authentication or password changes if the audit store is unavailable.
+  try { await prisma.authEvent.create({ data: { type, userId: userId || null } }); } catch { /* fail open for telemetry only */ }
+}
+
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(180).transform(v => v.toLowerCase()),
@@ -66,11 +71,13 @@ authRouter.post("/login", async (req, res, next) => {
     if (!parsed.success) return res.status(400).json({ error: "Invalid email or password" });
     const user = await prisma.user.findUnique({ where: { email: parsed.data.email }, include: { memberships: { where: { isActive: true }, include: { organization: true }, take: 1 } } });
     if (!user || !user.isActive || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
+      await recordAuthEvent("LOGIN_FAILURE", user?.id);
       return res.status(401).json({ error: "Invalid email or password" });
     }
     const membership = user.memberships[0];
     if (!membership) return res.status(403).json({ error: "Account has no workspace membership" });
     const token = signToken(user.id, membership.role, membership.organizationId);
+    await recordAuthEvent("LOGIN_SUCCESS", user.id);
     return res.json({ token, user: { id: user.id, name: user.name, email: user.email }, organization: { id: membership.organization.id, name: membership.organization.name }, expiresIn: 7200 });
   } catch (error) { next(error); }
 });
@@ -133,6 +140,7 @@ authRouter.patch("/password", requireAuth, async (req, res, next) => {
     }
     const passwordHash = await bcrypt.hash(parsed.data.newPassword, 12);
     await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+    await recordAuthEvent("PASSWORD_CHANGED", user.id);
     return res.json({ message: "Password updated successfully. Sign out and sign in again on other devices." });
   } catch (error) { return next(error); }
 });

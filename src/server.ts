@@ -14,6 +14,7 @@ import { activityRouter } from "./routes/activity";
 import { messagesRouter } from "./routes/messages";
 import { contentRouter } from "./routes/content";
 import { academyRouter } from "./routes/academy";
+import { securityRouter } from "./routes/security";
 import { prisma } from "./lib/prisma";
 
 const app = express();
@@ -62,6 +63,7 @@ app.use("/api/activity", activityRouter);
 app.use("/api/projects", messagesRouter);
 app.use("/api/content", contentRouter);
 app.use("/api/academy", academyRouter);
+app.use("/api/security", securityRouter);
 
 app.use((_req, res) => res.status(404).json({ error: "Route not found" }));
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
