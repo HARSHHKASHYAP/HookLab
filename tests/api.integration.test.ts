@@ -654,6 +654,44 @@ test("API integration: health, registration, login and role boundaries", { skip:
       headers: { authorization: "Bearer " + otherWorkspaceLoginData.token }
     });
     assert.equal(otherWorkspaceSession.status, 200);
+
+    // Changing a password revokes previously issued sessions for that user.
+    const sessionEmail = `session-revoke-${suffix}@example.test`;
+    const sessionPassword = "HookLab-Session-Password-2026";
+    const sessionRegister = await request("/api/auth/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Session Revocation",
+        email: sessionEmail,
+        organizationName: "Session Revocation Workspace",
+        password: sessionPassword,
+        accountType: "CLIENT"
+      })
+    });
+    assert.equal(sessionRegister.status, 201);
+    const sessionAccount = await sessionRegister.json() as { token: string };
+    const passwordChange = await request("/api/auth/password", {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${sessionAccount.token}`, "content-type": "application/json" },
+      body: JSON.stringify({ currentPassword: sessionPassword, newPassword: "HookLab-New-Session-Password-2026" })
+    });
+    assert.equal(passwordChange.status, 200);
+    const revokedSession = await request("/api/auth/me", {
+      headers: { authorization: `Bearer ${sessionAccount.token}` }
+    });
+    assert.equal(revokedSession.status, 401);
+    const freshLogin = await request("/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: sessionEmail, password: "HookLab-New-Session-Password-2026" })
+    });
+    assert.equal(freshLogin.status, 200);
+    const freshSession = await freshLogin.json() as { token: string };
+    const freshSessionMe = await request("/api/auth/me", {
+      headers: { authorization: `Bearer ${freshSession.token}` }
+    });
+    assert.equal(freshSessionMe.status, 200);
   } finally {
     await db.$disconnect();
     child.kill("SIGTERM");
