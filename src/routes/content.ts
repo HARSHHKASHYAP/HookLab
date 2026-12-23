@@ -82,8 +82,16 @@ contentRouter.patch("/:postId", async (req, res, next) => {
     if (req.auth!.role !== Role.ADMIN && req.auth!.role !== Role.STAFF) return res.status(403).json({ error: "Not allowed" });
     const nextStatus = data.status ?? existing.status;
     const effectiveScheduledAt = data.scheduledAt === undefined ? existing.scheduledAt : (data.scheduledAt ? new Date(data.scheduledAt) : null);
-    if (data.scheduledAt && !hasFutureSchedule(effectiveScheduledAt)) return res.status(400).json({ error: "Scheduled date must be in the future" });
-    if (nextStatus === ContentStatus.SCHEDULED && !hasFutureSchedule(effectiveScheduledAt)) return res.status(400).json({ error: "Choose a future scheduled date before scheduling" });
+    if (data.scheduledAt !== undefined && data.scheduledAt !== null && !hasFutureSchedule(effectiveScheduledAt)) {
+      return res.status(400).json({ error: "Scheduled date must be in the future" });
+    }
+    const enteringScheduled = existing.status !== ContentStatus.SCHEDULED && nextStatus === ContentStatus.SCHEDULED;
+    if (enteringScheduled && !hasFutureSchedule(effectiveScheduledAt)) {
+      return res.status(400).json({ error: "Choose a future scheduled date before scheduling" });
+    }
+    if (nextStatus === ContentStatus.SCHEDULED && data.scheduledAt === null) {
+      return res.status(400).json({ error: "Scheduled content must have a future scheduled date" });
+    }
     const transitionError = validateContentTransition(existing.status, nextStatus, Boolean(effectiveScheduledAt));
     if (transitionError === "APPROVE_BEFORE_SCHEDULING") return res.status(400).json({ error: "Approve this content before scheduling" });
     if (transitionError === "SCHEDULE_DATE_REQUIRED") return res.status(400).json({ error: "Add a scheduled date before scheduling" });
