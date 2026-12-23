@@ -101,10 +101,6 @@ test("API integration: health, registration, login and role boundaries", { skip:
     assert.equal(publishedBusiness?.websiteUrl, "https://agency.example.test");
     assert.equal("email" in (publishedBusiness || {}), false);
 
-    const clientCannotManageBusinessProfile = await request("/api/businesses/me", {
-      headers: { authorization: "Bearer " + registered.token }
-    });
-    assert.equal(clientCannotManageBusinessProfile.status, 403);
 
     // Public enquiry intake accepts valid consented submissions without a login.
     const publicEnquiry = await request("/api/leads", {
@@ -166,6 +162,11 @@ test("API integration: health, registration, login and role boundaries", { skip:
     };
     assert.equal(registered.user.email, email);
     assert.ok(registered.token);
+
+    const clientCannotManageBusinessProfile = await request("/api/businesses/me", {
+      headers: { authorization: "Bearer " + registered.token }
+    });
+    assert.equal(clientCannotManageBusinessProfile.status, 403);
 
     const me = await request("/api/auth/me", {
       headers: { authorization: `Bearer ${registered.token}` }
