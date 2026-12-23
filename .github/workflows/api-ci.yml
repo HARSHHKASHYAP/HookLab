@@ -21,6 +21,10 @@ on:
     paths:
       - "src/**"
       - "tests/**"
+      - "app/**"
+      - "index.html"
+      - "README.md"
+      - "docs/**"
       - "prisma/**"
       - "package.json"
       - "tsconfig.json"
