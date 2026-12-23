@@ -170,6 +170,22 @@ body:after{content:"";position:fixed;z-index:-1;inset:-20%;pointer-events:none;b
 @media(prefers-reduced-motion:reduce){body:after{animation:none}.workspace-reveal{opacity:1;transform:none;transition:none}[data-depth-card]{will-change:auto}.project-progress span:after{animation:none}.admin-symbol-ring,.launch-orbit{animation:none}}
 
 
+
+/* Admin HQ live diagnostics */
+.admin-hq-toolbar{align-items:center;flex-wrap:wrap;gap:10px;margin:18px 0 8px}
+.admin-hq-toolbar .btn{min-height:42px;box-shadow:0 5px 0 #b38e30,0 12px 22px #05051655}
+.admin-hq-toolbar .btn:disabled{opacity:.65;cursor:wait;transform:none}
+.admin-hq-service-grid{overflow:hidden}
+.admin-hq-service-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.admin-hq-service-row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:11px;padding:14px 16px;border:1px solid #ffffff1c;border-radius:14px;background:linear-gradient(135deg,#ffffff0b,#ffffff04);min-width:0}
+.admin-hq-service-row b{font-size:13px;overflow-wrap:anywhere}
+.admin-hq-service-row>span:last-child{font-size:11px;color:#b9b8d1;white-space:nowrap}
+.admin-hq-service-dot{width:9px;height:9px;border-radius:50%;background:#8b8aa3;box-shadow:0 0 0 4px #8b8aa322}
+.admin-hq-service-dot.is-ok{background:#45e0a0;box-shadow:0 0 0 4px #45e0a022,0 0 14px #45e0a066}
+.admin-hq-service-dot.is-error{background:#ff6b83;box-shadow:0 0 0 4px #ff6b8322,0 0 14px #ff6b8366}
+@media(max-width:680px){.admin-hq-service-list{grid-template-columns:1fr}.admin-hq-service-row{padding:12px}}
+@media(prefers-reduced-motion:reduce){.admin-hq-toolbar .btn{transition:none}}
+
 /* Desktop-first workspace command center */
 @media(min-width:1100px){
  .shell{width:min(1760px,100%);padding:30px clamp(28px,3.2vw,58px) 76px}
