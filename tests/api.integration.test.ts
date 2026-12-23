@@ -194,6 +194,20 @@ test("API integration: health, registration, login and role boundaries", { skip:
     const privateDirectoryData = await privateDirectory.json() as { creators: Array<{ id: string }> };
     assert.ok(!privateDirectoryData.creators.some(profile => profile.id === creatorProfile.id));
 
+    // Creator portfolio links must be safe web URLs; reject executable and non-web schemes.
+    const creatorRejectsUnsafePortfolio = await request("/api/creators/me", {
+      method: "PUT",
+      headers: { authorization: "Bearer " + creator.token, "content-type": "application/json" },
+      body: JSON.stringify({ portfolioUrl: "javascript:alert(1)" })
+    });
+    assert.equal(creatorRejectsUnsafePortfolio.status, 400);
+    const creatorAcceptsHttpsPortfolio = await request("/api/creators/me", {
+      method: "PUT",
+      headers: { authorization: "Bearer " + creator.token, "content-type": "application/json" },
+      body: JSON.stringify({ portfolioUrl: "https://example.com/portfolio" })
+    });
+    assert.equal(creatorAcceptsHttpsPortfolio.status, 200);
+
     const creatorCannotPublish = await request("/api/creators/" + creatorProfile.id + "/publication", {
       method: "PATCH",
       headers: { authorization: "Bearer " + creator.token, "content-type": "application/json" },
