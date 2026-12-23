@@ -60,6 +60,25 @@ test("API integration: health, registration, login and role boundaries", { skip:
     assert.equal(publicEnquiryData.message, "Enquiry received");
     assert.equal(publicEnquiryData.lead.status, "NEW");
 
+    // A filled hidden honeypot receives a generic success but is not persisted.
+    const honeypotEmail = "honeypot-" + randomUUID() + "@example.test";
+    const honeypotBefore = await db.lead.count({ where: { email: honeypotEmail } });
+    const honeypotEnquiry = await request("/api/leads", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Automated form filler",
+        phone: "9876543210",
+        email: honeypotEmail,
+        message: "This should not be stored.",
+        consent: true,
+        website: "https://spam.example"
+      })
+    });
+    assert.equal(honeypotEnquiry.status, 201);
+    const honeypotAfter = await db.lead.count({ where: { email: honeypotEmail } });
+    assert.equal(honeypotAfter, honeypotBefore);
+
     const suffix = randomUUID();
     const email = `client-${suffix}@example.test`;
     const password = "HookLab-Integration-Password-2026";
