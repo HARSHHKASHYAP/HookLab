@@ -54,19 +54,27 @@ creatorsRouter.patch("/:creatorId/publication", requireAuth, requireRoles(Role.A
     const creatorId = z.string().min(1).max(30).safeParse(req.params.creatorId);
     const parsed = z.object({ isPublic: z.boolean() }).safeParse(req.body);
     if (!creatorId.success || !parsed.success) return res.status(400).json({ error: "Invalid creator publication update" });
-    if (parsed.data.isPublic) {
-      const creator = await prisma.creatorProfile.findUnique({
+    // Keep the active-account requirement in the same database write as publication.
+    // A separate read followed by an update could publish a profile after the account
+    // was disabled between those two operations.
+    const updated = await prisma.creatorProfile.updateMany({
+      where: {
+        id: creatorId.data,
+        ...(parsed.data.isPublic ? { user: { is: { isActive: true } } } : {})
+      },
+      data: { isPublic: parsed.data.isPublic }
+    });
+    if (!updated.count) {
+      const exists = await prisma.creatorProfile.findUnique({
         where: { id: creatorId.data },
         select: { user: { select: { isActive: true } } }
       });
-      if (!creator) return res.status(404).json({ error: "Creator profile not found" });
-      if (!creator.user.isActive) return res.status(409).json({ error: "Inactive creator accounts cannot be published" });
+      if (!exists) return res.status(404).json({ error: "Creator profile not found" });
+      if (parsed.data.isPublic && !exists.user.isActive) {
+        return res.status(409).json({ error: "Inactive creator accounts cannot be published" });
+      }
+      return res.status(409).json({ error: "Creator publication state could not be updated" });
     }
-    const updated = await prisma.creatorProfile.updateMany({
-      where: { id: creatorId.data },
-      data: { isPublic: parsed.data.isPublic }
-    });
-    if (!updated.count) return res.status(404).json({ error: "Creator profile not found" });
     const profile = await prisma.creatorProfile.findUnique({
       where: { id: creatorId.data },
       select: { id: true, isPublic: true, isAvailable: true }
