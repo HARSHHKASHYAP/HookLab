@@ -65,6 +65,47 @@ test("API integration: health, registration, login and role boundaries", { skip:
     }
     assert.equal(ready, true, `API did not become ready: ${output}`);
 
+    // Business Network profiles are scoped to the signed-in admin's organization.
+    const businessProfileBefore = await request("/api/businesses/me", {
+      headers: { authorization: "Bearer " + otherAdminToken }
+    });
+    assert.equal(businessProfileBefore.status, 200);
+    const businessProfileBeforeData = await businessProfileBefore.json() as { profile: unknown };
+    assert.equal(businessProfileBeforeData.profile, null);
+
+    const unsafeBusinessWebsite = await request("/api/businesses/me", {
+      method: "PUT",
+      headers: { authorization: "Bearer " + otherAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({ websiteUrl: "javascript:alert(1)" })
+    });
+    assert.equal(unsafeBusinessWebsite.status, 400);
+
+    const savedBusinessProfile = await request("/api/businesses/me", {
+      method: "PUT",
+      headers: { authorization: "Bearer " + otherAdminToken, "content-type": "application/json" },
+      body: JSON.stringify({
+        tagline: "Creative teams, connected.",
+        description: "An integration-test agency profile.",
+        websiteUrl: "https://agency.example.test",
+        industry: "Creative agency",
+        city: "Kanpur",
+        isPublic: true
+      })
+    });
+    assert.equal(savedBusinessProfile.status, 200);
+    const publicBusinessDirectory = await request("/api/businesses/public?city=Kanpur");
+    assert.equal(publicBusinessDirectory.status, 200);
+    const publicBusinessData = await publicBusinessDirectory.json() as { businesses: Array<{ organization: { name: string }; websiteUrl: string }> };
+    const publishedBusiness = publicBusinessData.businesses.find(item => item.organization.name === "Other Admin Workspace");
+    assert.ok(publishedBusiness);
+    assert.equal(publishedBusiness?.websiteUrl, "https://agency.example.test");
+    assert.equal("email" in (publishedBusiness || {}), false);
+
+    const clientCannotManageBusinessProfile = await request("/api/businesses/me", {
+      headers: { authorization: "Bearer " + registered.token }
+    });
+    assert.equal(clientCannotManageBusinessProfile.status, 403);
+
     // Public enquiry intake accepts valid consented submissions without a login.
     const publicEnquiry = await request("/api/leads", {
       method: "POST",
