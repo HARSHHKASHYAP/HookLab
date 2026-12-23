@@ -479,6 +479,12 @@ test("API integration: health, registration, login and role boundaries", { skip:
     assert.equal(inactiveCreatorDirectory.status, 200);
     const inactiveCreatorData = await inactiveCreatorDirectory.json() as { creators: Array<{ id: string }> };
     assert.ok(!inactiveCreatorData.creators.some(profile => profile.id === creatorProfile.id));
+    const inactiveCreatorCannotBeRepublished = await request("/api/creators/" + creatorProfile.id + "/publication", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + ownerToken, "content-type": "application/json" },
+      body: JSON.stringify({ isPublic: true })
+    });
+    assert.equal(inactiveCreatorCannotBeRepublished.status, 409);
     await db.user.update({ where: { id: creatorIdentity.id }, data: { isActive: true } });
 
     const ownProject = await db.project.create({
