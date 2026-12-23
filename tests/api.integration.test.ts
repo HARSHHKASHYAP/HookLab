@@ -19,6 +19,7 @@ test("API integration: health, registration, login and role boundaries", { skip:
       PORT: String(port),
       AUTH_RATE_LIMIT: "100",
       PUBLIC_LEAD_RATE_LIMIT: "100",
+      PROJECT_MESSAGE_RATE_LIMIT: "2",
       JWT_SECRET: secret,
       CORS_ORIGIN: "http://localhost"
     },
@@ -321,6 +322,18 @@ test("API integration: health, registration, login and role boundaries", { skip:
       headers: { authorization: "Bearer " + registered.token }
     });
     assert.equal(ownMessages.status, 200);
+
+    const messageHeaders = { authorization: "Bearer " + registered.token, "content-type": "application/json" };
+    for (const content of ["First test message", "Second test message"]) {
+      const sent = await request("/api/projects/" + ownProject.id + "/messages", {
+        method: "POST", headers: messageHeaders, body: JSON.stringify({ content })
+      });
+      assert.equal(sent.status, 201);
+    }
+    const rateLimitedMessage = await request("/api/projects/" + ownProject.id + "/messages", {
+      method: "POST", headers: messageHeaders, body: JSON.stringify({ content: "Third test message" })
+    });
+    assert.equal(rateLimitedMessage.status, 429);
 
     const crossClientMessages = await request("/api/projects/" + ownProject.id + "/messages", {
       headers: { authorization: "Bearer " + otherClient.token }
