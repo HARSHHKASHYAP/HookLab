@@ -57,6 +57,7 @@ model User {
   passwordHash String
   isActive     Boolean      @default(true)
   memberships Membership[]
+  authEvents AuthEvent[]
   creatorProfile CreatorProfile?
   createdLeads Lead[] @relation("LeadCreator")
   projectMessages ProjectMessage[]
@@ -326,4 +327,22 @@ model CourseEnrollment {
 
   @@unique([userId, organizationId, courseId])
   @@index([organizationId, courseId])
+}
+
+ 
+enum AuthEventType {
+  LOGIN_SUCCESS
+  LOGIN_FAILURE
+  PASSWORD_CHANGED
+}
+
+model AuthEvent {
+  id        String        @id @default(cuid())
+  userId    String?
+  user      User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  type      AuthEventType
+  createdAt DateTime      @default(now())
+
+  @@index([createdAt, type])
+  @@index([userId, createdAt])
 }
