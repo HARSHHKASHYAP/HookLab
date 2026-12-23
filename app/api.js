@@ -360,14 +360,28 @@ document.querySelectorAll("[data-load-conversation]").forEach(el=>el.onclick=asy
  const projectId=el.dataset.loadConversation,panel=document.querySelector('[data-conversation-panel="'+projectId+'"]');
  if(!panel)return;
  el.disabled=true;el.textContent="Loading messages…";
+ const renderMessages=messages=>{
+  let html=messages.length?"":"<p class=\"muted\">No messages yet. Start the conversation.</p>";
+  for(const message of messages)html+='<div class="item"><div style="flex:1"><b>'+(message.authorUserId===me.user.id?"You":esc(message.author?.name||"Team member"))+'</b><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(message.content)+'</div></div><small>'+new Date(message.createdAt).toLocaleString()+'</small></div>';
+  return html;
+ };
+ const bindMessageForm=form=>{
+  form.onsubmit=async event=>{
+   event.preventDefault();const button=form.querySelector("button");
+   try{
+    button.disabled=true;
+    const payload=Object.fromEntries(new FormData(form).entries());
+    await request("/api/projects/"+encodeURIComponent(projectId)+"/messages",{method:"POST",body:JSON.stringify(payload)});
+    const refreshed=await request("/api/projects/"+encodeURIComponent(projectId)+"/messages");
+    panel.innerHTML=renderMessages(refreshed.messages)+'<form class="projectMessageForm" data-project-id="'+esc(projectId)+'" style="margin-top:12px"><div class="field"><label>Write a message</label><textarea name="content" minlength="1" maxlength="2000" required placeholder="Share an update or ask a question"></textarea></div><button class="btn secondary">Send message</button></form>';
+    bindMessageForm(panel.querySelector(".projectMessageForm"));
+   }catch(error){button.disabled=false;alert(error.message);}
+  };
+ };
  try{
   const data=await request("/api/projects/"+encodeURIComponent(projectId)+"/messages");
-  let html=data.messages.length?"":"<p class=\"muted\">No messages yet. Start the conversation.</p>";
-  for(const message of data.messages)html+='<div class="item"><div style="flex:1"><b>'+(message.authorUserId===me.user.id?"You":esc(message.author?.name||"Team member"))+'</b><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(message.content)+'</div></div><small>'+new Date(message.createdAt).toLocaleString()+'</small></div>';
-  html+='<form class="projectMessageForm" data-project-id="'+esc(projectId)+'" style="margin-top:12px"><div class="field"><label>Write a message</label><textarea name="content" minlength="1" maxlength="2000" required placeholder="Share an update or ask a question"></textarea></div><button class="btn secondary">Send message</button></form>';
-  panel.innerHTML=html;el.remove();
-  const form=panel.querySelector(".projectMessageForm");
-  form.onsubmit=async event=>{event.preventDefault();const button=form.querySelector("button");try{button.disabled=true;const payload=Object.fromEntries(new FormData(form).entries());await request("/api/projects/"+encodeURIComponent(projectId)+"/messages",{method:"POST",body:JSON.stringify(payload)});const refreshed=await request("/api/projects/"+encodeURIComponent(projectId)+"/messages");let next=refreshed.messages.length?"":"<p class=\"muted\">No messages yet.</p>";for(const message of refreshed.messages)next+='<div class="item"><div style="flex:1"><b>'+(message.authorUserId===me.user.id?"You":esc(message.author?.name||"Team member"))+'</b><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(message.content)+'</div></div><small>'+new Date(message.createdAt).toLocaleString()+'</small></div>';next+=form.outerHTML;panel.innerHTML=next;const replacement=panel.querySelector(".projectMessageForm");replacement.onsubmit=form.onsubmit;}catch(error){button.disabled=false;alert(error.message);}};
+  panel.innerHTML=renderMessages(data.messages)+'<form class="projectMessageForm" data-project-id="'+esc(projectId)+'" style="margin-top:12px"><div class="field"><label>Write a message</label><textarea name="content" minlength="1" maxlength="2000" required placeholder="Share an update or ask a question"></textarea></div><button class="btn secondary">Send message</button></form>';
+  bindMessageForm(panel.querySelector(".projectMessageForm"));el.remove();
  }catch(error){el.disabled=false;el.textContent="Retry loading conversation";alert(error.message);}
 });
 
