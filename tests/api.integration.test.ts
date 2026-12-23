@@ -640,10 +640,10 @@ test("API integration: health, registration, login and role boundaries", { skip:
     assert.equal(adminCannotAssignInactiveCreator.status, 400);
     await db.user.update({ where: { id: creatorIdentity.id }, data: { isActive: true } });
 
-    // The real admin approval endpoint must publish and unpublish creator profiles.
+    // The platform owner moderation endpoint must publish and unpublish creator profiles.
     const adminUnpublishesCreator = await request("/api/creators/" + creatorProfile.id + "/publication", {
       method: "PATCH",
-      headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
+      headers: { authorization: "Bearer " + ownerToken, "content-type": "application/json" },
       body: JSON.stringify({ isPublic: false })
     });
     assert.equal(adminUnpublishesCreator.status, 200);
@@ -653,7 +653,7 @@ test("API integration: health, registration, login and role boundaries", { skip:
 
     const adminPublishesCreator = await request("/api/creators/" + creatorProfile.id + "/publication", {
       method: "PATCH",
-      headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
+      headers: { authorization: "Bearer " + ownerToken, "content-type": "application/json" },
       body: JSON.stringify({ isPublic: true })
     });
     assert.equal(adminPublishesCreator.status, 200);
