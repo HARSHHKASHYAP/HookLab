@@ -18,9 +18,7 @@ function listRows(items,kind){if(!items.length)return '<p class="muted">No recor
 async function projectsView(){
  const isAdmin=me.role==="ADMIN"||me.role==="STAFF";
  const [d,creatorData]=await Promise.all([request("/api/projects"),isAdmin?request("/api/creators/public"):Promise.resolve({creators:[]})]);
- // Conversations load only when opened. Avoid firing up to 100 API requests
- // every time the project board is rendered.
- const conversations=[];
+ // Project conversations are fetched on demand by the per-project Load button.
  const counts={total:d.projects.length,active:d.projects.filter(p=>p.status==="ACTIVE").length,review:d.projects.filter(p=>p.status==="REVIEW").length,brief:d.projects.filter(p=>p.status==="BRIEF").length,done:d.projects.filter(p=>p.status==="COMPLETED").length};
  let html='';
  if(isAdmin){
