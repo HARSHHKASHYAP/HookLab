@@ -60,6 +60,7 @@ model User {
   memberships Membership[]
   authEvents AuthEvent[]
   creatorProfile CreatorProfile?
+  creatorCollaborationsCreated CreatorCollaboration[] @relation("CollaborationRequester")
   createdLeads Lead[] @relation("LeadCreator")
   projectMessages ProjectMessage[]
   authoredContentPosts ContentPost[]
@@ -76,6 +77,7 @@ model Organization {
   projects    Project[]
   contentPosts ContentPost[]
   businessProfile BusinessProfile?
+  creatorCollaborations CreatorCollaboration[]
   courseEnrollments CourseEnrollment[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
@@ -159,6 +161,7 @@ model CreatorProfile {
   assignedLeads   Lead[]   @relation("AssignedCreator")
   assignedTasks   Task[]   @relation("AssignedTaskCreator")
   earnings        CreatorEarning[]
+  collaborations  CreatorCollaboration[]
 
   @@index([isPublic, isAvailable])
   @@index([city])
@@ -365,4 +368,31 @@ model BusinessProfile {
 
   @@index([isPublic, city])
   @@index([industry])
+}
+
+enum CollaborationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model CreatorCollaboration {
+  id               String              @id @default(cuid())
+  organizationId   String
+  organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  requesterUserId  String
+  requester        User                @relation("CollaborationRequester", fields: [requesterUserId], references: [id], onDelete: Cascade)
+  creatorProfileId String
+  creatorProfile   CreatorProfile      @relation(fields: [creatorProfileId], references: [id], onDelete: Cascade)
+  subject          String              @db.VarChar(160)
+  message          String              @db.VarChar(2000)
+  status           CollaborationStatus @default(PENDING)
+  responseNote     String?             @db.VarChar(1000)
+  respondedAt      DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@index([creatorProfileId, status, createdAt])
+  @@index([organizationId, status, createdAt])
+  @@index([requesterUserId, createdAt])
 }
