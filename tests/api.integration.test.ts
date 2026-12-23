@@ -761,6 +761,28 @@ test("API integration: health, registration, login and role boundaries", { skip:
     });
     assert.equal(enroll.status, 200);
 
+    const skippedProgress = await request("/api/academy/creator-foundations/progress", {
+      method: "PATCH",
+      headers: {
+        authorization: "Bearer " + registered.token,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ completedLessons: 2 })
+    });
+    assert.equal(skippedProgress.status, 409);
+
+    const firstLesson = await request("/api/academy/creator-foundations/progress", {
+      method: "PATCH",
+      headers: {
+        authorization: "Bearer " + registered.token,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ completedLessons: 1 })
+    });
+    assert.equal(firstLesson.status, 200);
+    const firstLessonData = await firstLesson.json() as { enrollment: { completedLessons: number } };
+    assert.equal(firstLessonData.enrollment.completedLessons, 1);
+
     const progress = await request("/api/academy/creator-foundations/progress", {
       method: "PATCH",
       headers: {
