@@ -27,10 +27,10 @@ const loginSchema = z.object({
   password: z.string().min(1).max(128)
 });
 
-function signToken(userId: string, role: "CLIENT" | "ADMIN" | "STAFF" | "CREATOR", organizationId: string) {
+function signToken(userId: string, role: "CLIENT" | "ADMIN" | "STAFF" | "CREATOR", organizationId: string, sessionVersion = 0) {
   const secret = process.env.JWT_SECRET;
   if (!secret || secret.length < 32) throw new Error("Server authentication is not configured");
-  return jwt.sign({ userId, role, organizationId }, secret, { expiresIn: "2h", issuer: "hooklab-api", audience: "hooklab-app" });
+  return jwt.sign({ userId, role, organizationId, sessionVersion }, secret, { expiresIn: "2h", issuer: "hooklab-api", audience: "hooklab-app" });
 }
 
 authRouter.post("/register", async (req, res, next) => {
@@ -49,7 +49,7 @@ authRouter.post("/register", async (req, res, next) => {
       });
       return { user, organization, membership };
     });
-    const token = signToken(result.user.id, result.membership.role, result.organization.id);
+    const token = signToken(result.user.id, result.membership.role, result.organization.id, result.user.sessionVersion);
     return res.status(201).json({
       token,
       user: { id: result.user.id, name: result.user.name, email: result.user.email },
@@ -76,7 +76,7 @@ authRouter.post("/login", async (req, res, next) => {
     }
     const membership = user.memberships[0];
     if (!membership) return res.status(403).json({ error: "Account has no workspace membership" });
-    const token = signToken(user.id, membership.role, membership.organizationId);
+    const token = signToken(user.id, membership.role, membership.organizationId, user.sessionVersion);
     await recordAuthEvent("LOGIN_SUCCESS", user.id);
     return res.json({ token, user: { id: user.id, name: user.name, email: user.email }, organization: { id: membership.organization.id, name: membership.organization.name }, expiresIn: 7200 });
   } catch (error) { next(error); }
@@ -139,7 +139,7 @@ authRouter.patch("/password", requireAuth, async (req, res, next) => {
       return res.status(400).json({ error: "Choose a password different from your current password" });
     }
     const passwordHash = await bcrypt.hash(parsed.data.newPassword, 12);
-    await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+    await prisma.user.update({ where: { id: user.id }, data: { passwordHash, sessionVersion: { increment: 1 } } });
     await recordAuthEvent("PASSWORD_CHANGED", user.id);
     return res.json({ message: "Password updated successfully. Sign out and sign in again on other devices." });
   } catch (error) { return next(error); }

@@ -55,6 +55,7 @@ model User {
   email        String       @unique
   phone        String?
   passwordHash String
+  sessionVersion Int          @default(0)
   isActive     Boolean      @default(true)
   memberships Membership[]
   authEvents AuthEvent[]
