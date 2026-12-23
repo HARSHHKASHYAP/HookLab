@@ -137,3 +137,38 @@ collaborationsRouter.patch("/:collaborationId/response", requireAuth, requireRol
     return res.json({ collaboration });
   } catch (error) { return next(error); }
 });
+
+
+collaborationsRouter.post("/:collaborationId/project", requireAuth, requireRoles(Role.ADMIN, Role.STAFF), async (req, res, next) => {
+  try {
+    const id = z.string().min(1).max(30).safeParse(req.params.collaborationId);
+    if (!id.success) return res.status(400).json({ error: "Invalid collaboration ID" });
+    const result = await prisma.$transaction(async tx => {
+      const collaboration = await tx.creatorCollaboration.findFirst({
+        where: { id: id.data, organizationId: req.auth!.organizationId, status: CollaborationStatus.ACCEPTED, projectId: null },
+        select: { id: true, subject: true, message: true, creatorProfileId: true }
+      });
+      if (!collaboration) return null;
+      const project = await tx.project.create({
+        data: {
+          name: collaboration.subject,
+          description: collaboration.message,
+          organizationId: req.auth!.organizationId,
+          tasks: { create: { title: collaboration.subject, description: collaboration.message, assignedCreatorId: collaboration.creatorProfileId } }
+        },
+        select: { id: true, name: true, status: true, tasks: { select: { id: true, assignedCreatorId: true } } }
+      });
+      const linked = await tx.creatorCollaboration.updateMany({
+        where: { id: collaboration.id, organizationId: req.auth!.organizationId, status: CollaborationStatus.ACCEPTED, projectId: null },
+        data: { projectId: project.id }
+      });
+      if (!linked.count) throw new Error("COLLABORATION_ALREADY_CONVERTED");
+      return project;
+    });
+    if (!result) return res.status(409).json({ error: "Only an accepted, unconverted collaboration can become a project" });
+    return res.status(201).json({ project: result });
+  } catch (error) {
+    if (error instanceof Error && error.message === "COLLABORATION_ALREADY_CONVERTED") return res.status(409).json({ error: "This collaboration already has a project" });
+    return next(error);
+  }
+});
