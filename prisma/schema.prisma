@@ -61,6 +61,7 @@ model User {
   authEvents AuthEvent[]
   creatorProfile CreatorProfile?
   creatorCollaborationsCreated CreatorCollaboration[] @relation("CollaborationRequester")
+  clientProjects Project[] @relation("ProjectClient")
   createdLeads Lead[] @relation("LeadCreator")
   projectMessages ProjectMessage[]
   authoredContentPosts ContentPost[]
@@ -131,6 +132,8 @@ model Project {
   clientApprovedAt DateTime?
   organizationId String
   organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  clientUserId   String?
+  clientUser     User?         @relation("ProjectClient", fields: [clientUserId], references: [id], onDelete: SetNull)
   dueAt          DateTime?
   sourceLead     Lead?
   milestones     Milestone[]
@@ -138,6 +141,7 @@ model Project {
   creatorEarnings CreatorEarning[]
   invoices       Invoice[]
   messages       ProjectMessage[]
+  collaboration  CreatorCollaboration?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -384,6 +388,8 @@ model CreatorCollaboration {
   requester        User                @relation("CollaborationRequester", fields: [requesterUserId], references: [id], onDelete: Cascade)
   creatorProfileId String
   creatorProfile   CreatorProfile      @relation(fields: [creatorProfileId], references: [id], onDelete: Cascade)
+  projectId        String?             @unique
+  project          Project?            @relation(fields: [projectId], references: [id], onDelete: SetNull)
   subject          String              @db.VarChar(160)
   message          String              @db.VarChar(2000)
   status           CollaborationStatus @default(PENDING)

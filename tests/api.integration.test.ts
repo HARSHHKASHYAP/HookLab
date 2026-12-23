@@ -382,6 +382,53 @@ test("API integration: health, registration, login and role boundaries", { skip:
     const ownerCollaborationData = await ownerCollaborationList.json() as { collaborations: Array<{ id: string; status: string }> };
     assert.ok(ownerCollaborationData.collaborations.some(item => item.id === collaborationRequestData.collaboration.id && item.status === "ACCEPTED"));
 
+    const convertedCollaboration = await request("/api/collaborations/" + collaborationRequestData.collaboration.id + "/project", {
+      method: "POST",
+      headers: { authorization: "Bearer " + ownerToken }
+    });
+    assert.equal(convertedCollaboration.status, 201);
+    const convertedProjectData = await convertedCollaboration.json() as { project: { id: string; tasks: Array<{ assignedCreatorId: string | null }> } };
+    assert.equal(convertedProjectData.project.tasks.length, 1);
+    assert.equal(convertedProjectData.project.tasks[0].assignedCreatorId, creatorProfile.id);
+    const duplicateProjectConversion = await request("/api/collaborations/" + collaborationRequestData.collaboration.id + "/project", {
+      method: "POST",
+      headers: { authorization: "Bearer " + ownerToken }
+    });
+    assert.equal(duplicateProjectConversion.status, 409);
+
+    const otherOrgProjectConversion = await request("/api/collaborations/" + collaborationRequestData.collaboration.id + "/project", {
+      method: "POST",
+      headers: { authorization: "Bearer " + otherAdminToken }
+    });
+    assert.equal(otherOrgProjectConversion.status, 409);
+
+    // A project linked directly to a client (as collaboration conversions are) must be visible and approvable without a source lead.
+    const requesterLinkedProject = await db.project.create({
+      data: {
+        name: "Requester-linked collaboration project",
+        organizationId: registered.organization.id,
+        clientUserId: registered.user.id,
+        status: "REVIEW",
+        tasks: { create: { title: "Creator delivery", deliveryStatus: "APPROVED" } }
+      },
+      select: { id: true }
+    });
+    const requesterProjectsResponse = await request("/api/projects", {
+      headers: { authorization: "Bearer " + registered.token }
+    });
+    assert.equal(requesterProjectsResponse.status, 200);
+    const requesterProjects = await requesterProjectsResponse.json() as { projects: Array<{ id: string }> };
+    assert.ok(requesterProjects.projects.some(project => project.id === requesterLinkedProject.id));
+    const requesterApproval = await request("/api/projects/" + requesterLinkedProject.id + "/client-approval", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + registered.token, "content-type": "application/json" },
+      body: JSON.stringify({ status: "APPROVED", reviewNote: "Delivery accepted" })
+    });
+    assert.equal(requesterApproval.status, 200);
+    const requesterApprovalData = await requesterApproval.json() as { project: { status: string; clientApprovalStatus: string } };
+    assert.equal(requesterApprovalData.project.status, "COMPLETED");
+    assert.equal(requesterApprovalData.project.clientApprovalStatus, "APPROVED");
+
     const creatorCannotCreateCollaboration = await request("/api/collaborations", {
       method: "POST",
       headers: { authorization: "Bearer " + creator.token, "content-type": "application/json" },

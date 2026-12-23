@@ -40,7 +40,7 @@ projectsRouter.get("/", async (req, res, next) => {
       where: creatorProfileId
         ? { OR: [{ tasks: { some: { assignedCreatorId: creatorProfileId } } }, { sourceLead: { is: { assignedCreatorId: creatorProfileId } } }] }
         : req.auth!.role === Role.CLIENT
-          ? { sourceLead: { is: { createdByUserId: req.auth!.userId } } }
+          ? { OR: [{ clientUserId: req.auth!.userId }, { sourceLead: { is: { createdByUserId: req.auth!.userId } } }] }
           : { organizationId: req.auth!.organizationId },
       orderBy: { updatedAt: "desc" },
       take: 100,
@@ -261,7 +261,7 @@ projectsRouter.patch("/:projectId/client-approval", requireRoles(Role.CLIENT), a
     const parsed = clientApprovalSchema.safeParse(req.body);
     if (!projectId.success || !parsed.success) return res.status(400).json({ error: "Invalid client approval response" });
     const project = await prisma.project.findFirst({
-      where: { id: projectId.data, sourceLead: { is: { createdByUserId: req.auth!.userId } } },
+      where: { id: projectId.data, OR: [{ clientUserId: req.auth!.userId }, { sourceLead: { is: { createdByUserId: req.auth!.userId } } }] },
       select: { id: true, status: true, tasks: { select: { deliveryStatus: true } } }
     });
     if (!project) return res.status(404).json({ error: "Project not found" });
@@ -275,14 +275,14 @@ projectsRouter.patch("/:projectId/client-approval", requireRoles(Role.CLIENT), a
     const approved = parsed.data.status === "APPROVED";
     const accepted = await prisma.$transaction(async tx => {
       const latest = await tx.project.findFirst({
-        where: { id: project.id, status: ProjectStatus.REVIEW, sourceLead: { is: { createdByUserId: req.auth!.userId } } },
+        where: { id: project.id, status: ProjectStatus.REVIEW, OR: [{ clientUserId: req.auth!.userId }, { sourceLead: { is: { createdByUserId: req.auth!.userId } } }] },
         select: { tasks: { select: { deliveryStatus: true } } }
       });
       if (!latest) return false;
       const latestEligibility = validateClientFinalReview(ProjectStatus.REVIEW, latest.tasks.map(task => task.deliveryStatus));
       if (!latestEligibility.ok) return false;
       const updated = await tx.project.updateMany({
-        where: { id: project.id, status: ProjectStatus.REVIEW, sourceLead: { is: { createdByUserId: req.auth!.userId } } },
+        where: { id: project.id, status: ProjectStatus.REVIEW, OR: [{ clientUserId: req.auth!.userId }, { sourceLead: { is: { createdByUserId: req.auth!.userId } } }] },
         data: {
           clientApprovalStatus: parsed.data.status,
           clientReviewNote: parsed.data.reviewNote?.trim() || null,
