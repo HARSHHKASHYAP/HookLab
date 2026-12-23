@@ -61,6 +61,7 @@ model User {
   authEvents AuthEvent[]
   creatorProfile CreatorProfile?
   creatorCollaborationsCreated CreatorCollaboration[] @relation("CollaborationRequester")
+  clientProjects Project[] @relation("ProjectClient")
   createdLeads Lead[] @relation("LeadCreator")
   projectMessages ProjectMessage[]
   authoredContentPosts ContentPost[]
@@ -131,6 +132,8 @@ model Project {
   clientApprovedAt DateTime?
   organizationId String
   organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  clientUserId   String?
+  clientUser     User?         @relation("ProjectClient", fields: [clientUserId], references: [id], onDelete: SetNull)
   dueAt          DateTime?
   sourceLead     Lead?
   milestones     Milestone[]
