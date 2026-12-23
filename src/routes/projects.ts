@@ -275,7 +275,14 @@ projectsRouter.patch("/:projectId/client-approval", requireRoles(Role.CLIENT), a
     const approved = parsed.data.status === "APPROVED";
     const accepted = await prisma.$transaction(async tx => {
       const latest = await tx.project.findFirst({
-        where: { id: project.id, status: ProjectStatus.REVIEW, OR: [{ clientUserId: req.auth!.userId }, { sourceLead: { is: { createdByUserId: req.auth!.userId } } }] },
+        where: {
+          id: project.id,
+          status: ProjectStatus.REVIEW,
+          OR: [{ clientUserId: req.auth!.userId }, { sourceLead: { is: { createdByUserId: req.auth!.userId } } }],
+          // Re-check the complete delivery set in the same write that closes the project.
+          // This prevents a creator resubmission racing with final client approval.
+          tasks: { some: {}, every: { deliveryStatus: "APPROVED" } }
+        },
         select: { tasks: { select: { deliveryStatus: true } } }
       });
       if (!latest) return false;
