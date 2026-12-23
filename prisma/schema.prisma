@@ -75,6 +75,7 @@ model Organization {
   leads       Lead[]
   projects    Project[]
   contentPosts ContentPost[]
+  businessProfile BusinessProfile?
   courseEnrollments CourseEnrollment[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
@@ -346,4 +347,22 @@ model AuthEvent {
 
   @@index([createdAt, type])
   @@index([userId, createdAt])
+}
+
+
+model BusinessProfile {
+  id             String       @id @default(cuid())
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tagline        String?      @db.VarChar(160)
+  description    String?      @db.VarChar(1000)
+  websiteUrl     String?      @db.VarChar(500)
+  industry       String?      @db.VarChar(80)
+  city           String?      @db.VarChar(100)
+  isPublic       Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([isPublic, city])
+  @@index([industry])
 }
