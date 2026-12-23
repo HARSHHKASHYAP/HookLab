@@ -241,18 +241,18 @@ test("API integration: health, registration, login and role boundaries", { skip:
       body: JSON.stringify({ isPublic: true })
     });
     assert.equal(nonOwnerPublish.status, 403);
+    // Creator Network must expose only admin-published profiles and safe public fields.
+    const privateDirectory = await request("/api/creators/public");
+    assert.equal(privateDirectory.status, 200);
+    const privateDirectoryData = await privateDirectory.json() as { creators: Array<{ id: string }> };
+    assert.ok(!privateDirectoryData.creators.some(profile => profile.id === creatorProfile.id));
+
     const ownerPublish = await request("/api/creators/" + creatorProfile.id + "/publication", {
       method: "PATCH",
       headers: { authorization: "Bearer " + ownerToken, "content-type": "application/json" },
       body: JSON.stringify({ isPublic: true })
     });
     assert.equal(ownerPublish.status, 200);
-
-    // Creator Network must expose only admin-published profiles and safe public fields.
-    const privateDirectory = await request("/api/creators/public");
-    assert.equal(privateDirectory.status, 200);
-    const privateDirectoryData = await privateDirectory.json() as { creators: Array<{ id: string }> };
-    assert.ok(!privateDirectoryData.creators.some(profile => profile.id === creatorProfile.id));
 
     // Creator portfolio links must be safe web URLs; reject executable and non-web schemes.
     const creatorRejectsUnsafePortfolio = await request("/api/creators/me", {
