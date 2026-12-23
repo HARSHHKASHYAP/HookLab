@@ -327,6 +327,72 @@ test("API integration: health, registration, login and role boundaries", { skip:
     assert.equal("email" in (publishedCreator || {}), false);
     assert.equal("phone" in (publishedCreator || {}), false);
 
+    // Brand and agency collaboration requests are private to their organization and the selected creator.
+    const collaborationRequest = await request("/api/collaborations", {
+      method: "POST",
+      headers: { authorization: "Bearer " + ownerToken, "content-type": "application/json" },
+      body: JSON.stringify({
+        creatorProfileId: creatorProfile.id,
+        subject: "UGC product launch",
+        message: "We need two short-form UGC videos for a product launch campaign next month."
+      })
+    });
+    assert.equal(collaborationRequest.status, 201);
+    const collaborationRequestData = await collaborationRequest.json() as { collaboration: { id: string; status: string } };
+    assert.equal(collaborationRequestData.collaboration.status, "PENDING");
+
+    const duplicateCollaboration = await request("/api/collaborations", {
+      method: "POST",
+      headers: { authorization: "Bearer " + ownerToken, "content-type": "application/json" },
+      body: JSON.stringify({
+        creatorProfileId: creatorProfile.id,
+        subject: "Second UGC request",
+        message: "A duplicate pending request should be blocked for this organization and creator."
+      })
+    });
+    assert.equal(duplicateCollaboration.status, 409);
+
+    const creatorInbox = await request("/api/collaborations/inbox", {
+      headers: { authorization: "Bearer " + creator.token }
+    });
+    assert.equal(creatorInbox.status, 200);
+    const creatorInboxData = await creatorInbox.json() as { collaborations: Array<{ id: string; status: string }> };
+    assert.ok(creatorInboxData.collaborations.some(item => item.id === collaborationRequestData.collaboration.id));
+
+    const otherOrganizationCollaborations = await request("/api/collaborations/mine", {
+      headers: { authorization: "Bearer " + otherAdminToken }
+    });
+    assert.equal(otherOrganizationCollaborations.status, 200);
+    const otherOrganizationData = await otherOrganizationCollaborations.json() as { collaborations: Array<{ id: string }> };
+    assert.ok(!otherOrganizationData.collaborations.some(item => item.id === collaborationRequestData.collaboration.id));
+
+    const creatorAcceptsCollaboration = await request("/api/collaborations/" + collaborationRequestData.collaboration.id + "/response", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + creator.token, "content-type": "application/json" },
+      body: JSON.stringify({ status: "ACCEPTED", responseNote: "Available next month. Let's discuss the brief." })
+    });
+    assert.equal(creatorAcceptsCollaboration.status, 200);
+    const acceptedCollaboration = await creatorAcceptsCollaboration.json() as { collaboration: { status: string } };
+    assert.equal(acceptedCollaboration.collaboration.status, "ACCEPTED");
+
+    const ownerCollaborationList = await request("/api/collaborations/mine", {
+      headers: { authorization: "Bearer " + ownerToken }
+    });
+    assert.equal(ownerCollaborationList.status, 200);
+    const ownerCollaborationData = await ownerCollaborationList.json() as { collaborations: Array<{ id: string; status: string }> };
+    assert.ok(ownerCollaborationData.collaborations.some(item => item.id === collaborationRequestData.collaboration.id && item.status === "ACCEPTED"));
+
+    const creatorCannotCreateCollaboration = await request("/api/collaborations", {
+      method: "POST",
+      headers: { authorization: "Bearer " + creator.token, "content-type": "application/json" },
+      body: JSON.stringify({
+        creatorProfileId: creatorProfile.id,
+        subject: "Self collaboration",
+        message: "Creators cannot request a collaboration with their own creator profile."
+      })
+    });
+    assert.equal(creatorCannotCreateCollaboration.status, 403);
+
     // Disabled creator accounts must disappear from the public marketplace.
     await db.user.update({ where: { id: creatorIdentity.id }, data: { isActive: false } });
     const inactiveCreatorDirectory = await request("/api/creators/public?city=Kanpur");
