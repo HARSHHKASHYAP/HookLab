@@ -24,7 +24,7 @@ HookLab is a creative-services and creator-operations platform being built in pr
 | Creator finance | Internal earnings ledger and status tracking; no money transfer |
 | Billing | Invoice creation and manual payment records; no payment gateway or card collection |
 | Social Media Studio | Organization-scoped content planner and DRAFT → IN_REVIEW → APPROVED → SCHEDULED → PUBLISHED workflow; publishing is manual |
-| AI Studio | Local creative toolkit with multiple hooks, short-form scripts, captions, CTAs and hashtag starters; no external AI model/API connected |
+| AI Studio | Local creative toolkit with multiple hooks, short-form scripts, captions, CTAs and hashtag starters; admins/staff can transfer a generated caption into a Social Studio draft; no external AI model/API connected |
 | Academy | Six courses, 40 lessons, practical tasks, learning outcomes, final projects and saved learner progress |
 | Business Network | Public creator discovery, organization-owned brand/agency profiles, city/industry discovery and creator collaboration requests with a private creator inbox |
 | Admin HQ | User, enquiry, project, billing, finance and activity views |
