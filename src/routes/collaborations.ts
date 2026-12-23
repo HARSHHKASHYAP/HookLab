@@ -146,7 +146,7 @@ collaborationsRouter.post("/:collaborationId/project", requireAuth, requireRoles
     const result = await prisma.$transaction(async tx => {
       const collaboration = await tx.creatorCollaboration.findFirst({
         where: { id: id.data, organizationId: req.auth!.organizationId, status: CollaborationStatus.ACCEPTED, projectId: null },
-        select: { id: true, subject: true, message: true, creatorProfileId: true }
+        select: { id: true, subject: true, message: true, creatorProfileId: true, requesterUserId: true }
       });
       if (!collaboration) return null;
       const project = await tx.project.create({
@@ -154,7 +154,8 @@ collaborationsRouter.post("/:collaborationId/project", requireAuth, requireRoles
           name: collaboration.subject,
           description: collaboration.message,
           organizationId: req.auth!.organizationId,
-          tasks: { create: { title: collaboration.subject, description: collaboration.message, assignedCreatorId: collaboration.creatorProfileId } }
+          clientUserId: collaboration.requesterUserId,
+          tasks: { create: { title: collaboration.subject, description: collaboration.message.slice(0, 1000), assignedCreatorId: collaboration.creatorProfileId } }
         },
         select: { id: true, name: true, status: true, tasks: { select: { id: true, assignedCreatorId: true } } }
       });
