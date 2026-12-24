@@ -1,0 +1,28 @@
+name: HookLab API uptime
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+concurrency:
+  group: hooklab-api-uptime
+  cancel-in-progress: true
+
+jobs:
+  health:
+    name: Check production API
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check API liveness
+        run: |
+          response="$(curl --fail --show-error --silent --retry 3 --retry-delay 10 --retry-all-errors https://hooklab-api.onrender.com/api/health)"
+          echo "$response"
+          node -e 'const d=JSON.parse(process.argv[1]); if (d.status !== "ok" || d.service !== "hooklab-api") process.exit(1)' "$response"
+
+      - name: Check database readiness
+        run: |
+          response="$(curl --fail --show-error --silent --retry 3 --retry-delay 10 --retry-all-errors https://hooklab-api.onrender.com/api/health/ready)"
+          echo "$response"
+          node -e 'const d=JSON.parse(process.argv[1]); if (d.status !== "ready" || d.service !== "hooklab-api") process.exit(1)' "$response"
