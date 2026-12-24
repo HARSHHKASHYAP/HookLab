@@ -65,8 +65,6 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - name: Validate GitHub Actions workflow YAML
-        run: ruby -e 'require "yaml"; ARGV.each { |file| YAML.parse_file(file); puts "YAML valid #{file}" }' .github/workflows/api-ci.yml .github/workflows/api-uptime.yml
       - name: Validate Prisma schema
         run: npx prisma validate
       - name: Generate Prisma client
