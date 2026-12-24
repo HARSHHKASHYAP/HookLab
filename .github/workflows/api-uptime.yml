@@ -1,5 +1,8 @@
 name: HookLab API uptime
 
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
   schedule:
