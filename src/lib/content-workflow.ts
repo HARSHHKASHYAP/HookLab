@@ -19,3 +19,8 @@ export function validateContentTransition(
   }
   return null;
 }
+
+
+export function hasFutureSchedule(scheduledAt: Date | null | undefined, now: Date = new Date()): boolean {
+  return scheduledAt instanceof Date && Number.isFinite(scheduledAt.getTime()) && scheduledAt.getTime() > now.getTime();
+}

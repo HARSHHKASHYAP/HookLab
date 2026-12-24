@@ -210,9 +210,28 @@ projectsRouter.post("/tasks/assigned/:taskId/delivery", requireRoles(Role.CREATO
     if (!taskId.success || !parsed.success) return res.status(400).json({ error: "Add a valid delivery link or note", details: parsed.success ? undefined : parsed.error.flatten() });
     const profile = await prisma.creatorProfile.findUnique({ where: { userId: req.auth!.userId }, select: { id: true } });
     if (!profile) return res.status(404).json({ error: "Assigned task not found" });
-    const updated = await prisma.task.updateMany({ where: { id: taskId.data, assignedCreatorId: profile.id, project: { status: { not: ProjectStatus.COMPLETED } } }, data: { deliveryUrl: parsed.data.deliveryUrl?.trim() || null, deliveryNote: parsed.data.deliveryNote?.trim() || null, deliveryStatus: "IN_REVIEW", submittedAt: new Date(), reviewedAt: null, reviewNote: null, status: "IN_PROGRESS" } });
-    if (!updated.count) return res.status(404).json({ error: "Assigned task not found" });
-    const task = await prisma.task.findUnique({ where: { id: taskId.data }, select: { id: true, deliveryStatus: true, submittedAt: true } });
+    const task = await prisma.$transaction(async tx => {
+      const assigned = await tx.task.findFirst({
+        where: { id: taskId.data, assignedCreatorId: profile.id },
+        select: { id: true, projectId: true }
+      });
+      if (!assigned) return null;
+      // Final approval and every delivery mutation lock the same project row.
+      // This serializes a resubmission against the client's finalization transaction.
+      await tx.$queryRaw`SELECT "id" FROM "Project" WHERE "id" = ${assigned.projectId} FOR UPDATE`;
+      const project = await tx.project.findFirst({
+        where: { id: assigned.projectId },
+        select: { status: true }
+      });
+      if (!project || project.status === ProjectStatus.COMPLETED) return null;
+      const updated = await tx.task.updateMany({
+        where: { id: assigned.id, assignedCreatorId: profile.id, projectId: assigned.projectId },
+        data: { deliveryUrl: parsed.data.deliveryUrl?.trim() || null, deliveryNote: parsed.data.deliveryNote?.trim() || null, deliveryStatus: "IN_REVIEW", submittedAt: new Date(), reviewedAt: null, reviewNote: null, status: "IN_PROGRESS" }
+      });
+      if (!updated.count) return null;
+      return tx.task.findUnique({ where: { id: assigned.id }, select: { id: true, deliveryStatus: true, submittedAt: true } });
+    });
+    if (!task) return res.status(404).json({ error: "Assigned task not found" });
     return res.json({ task });
   } catch (error) { return next(error); }
 });
@@ -274,15 +293,31 @@ projectsRouter.patch("/:projectId/client-approval", requireRoles(Role.CLIENT), a
     }
     const approved = parsed.data.status === "APPROVED";
     const accepted = await prisma.$transaction(async tx => {
+      // Use the same row lock as creator delivery mutations. Whichever operation
+      // acquires it first completes before the other re-checks project/task state.
+      await tx.$queryRaw`SELECT "id" FROM "Project" WHERE "id" = ${project.id} FOR UPDATE`;
       const latest = await tx.project.findFirst({
-        where: { id: project.id, status: ProjectStatus.REVIEW, OR: [{ clientUserId: req.auth!.userId }, { sourceLead: { is: { createdByUserId: req.auth!.userId } } }] },
+        where: {
+          id: project.id,
+          status: ProjectStatus.REVIEW,
+          OR: [{ clientUserId: req.auth!.userId }, { sourceLead: { is: { createdByUserId: req.auth!.userId } } }],
+          // Re-check the complete delivery set in the same write that closes the project.
+          // This prevents a creator resubmission racing with final client approval.
+          tasks: { some: {}, every: { deliveryStatus: "APPROVED" } }
+        },
         select: { tasks: { select: { deliveryStatus: true } } }
       });
       if (!latest) return false;
       const latestEligibility = validateClientFinalReview(ProjectStatus.REVIEW, latest.tasks.map(task => task.deliveryStatus));
       if (!latestEligibility.ok) return false;
       const updated = await tx.project.updateMany({
-        where: { id: project.id, status: ProjectStatus.REVIEW, OR: [{ clientUserId: req.auth!.userId }, { sourceLead: { is: { createdByUserId: req.auth!.userId } } }] },
+        where: {
+          id: project.id,
+          status: ProjectStatus.REVIEW,
+          OR: [{ clientUserId: req.auth!.userId }, { sourceLead: { is: { createdByUserId: req.auth!.userId } } }],
+          // Keep this predicate on the actual UPDATE too; the earlier read is not a lock.
+          tasks: { some: {}, every: { deliveryStatus: "APPROVED" } }
+        },
         data: {
           clientApprovalStatus: parsed.data.status,
           clientReviewNote: parsed.data.reviewNote?.trim() || null,

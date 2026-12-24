@@ -4,12 +4,13 @@ Use this checklist before announcing the MVP publicly. A successful build or log
 
 ## 1. Automated checks
 
-- [x] Latest completed API run passed Prisma validation, Prisma Client generation, all 14 unit/integration tests, TypeScript type-check, production build and workspace JavaScript syntax.
+- [x] Previous verified API quality baseline passed Prisma validation, Prisma Client generation, unit/integration tests, TypeScript type-check, production build and workspace JavaScript syntax. The current consolidated sprint branch still requires its own final verification.
 - [x] Latest production Docker image build passed in the API quality workflow (commit 4099d35).
-- [x] Unit tests cover project access, invoice settlement, delivery review, client final approval, creator earning calculations and payout-state transitions, plus Social Studio review/publishing rules.
-- [x] API integration tests run against an isolated PostgreSQL service: registration/login, duplicate signup, Admin self-promotion rejection, role permissions, client project/invoice privacy and creator task/message access.
+- [x] Unit tests cover project access, invoice settlement, delivery review, client final approval, creator earning calculations and payout-state transitions, plus Social Studio review/publishing rules and future-date scheduling validation.
+- [x] API integration tests run against an isolated PostgreSQL service: registration/login, duplicate signup, Admin self-promotion rejection, role permissions, client brief routing to the platform owner, client project/invoice privacy, creator task/message access, inactive creator publication guards, sequential Academy progress and final-delivery approval guards.
 - [x] Latest static site deployment completed successfully on GitHub Pages.
-- [x] Owner confirmed the live workspace Check API action reports API and database ready.\n- [ ] Complete live Client, Creator and Admin role-based smoke tests.
+- [x] Owner confirmed the live workspace Check API action reports API and database ready.
+- [ ] Complete live Client, Creator and Admin role-based smoke tests.
 
 ## 2. Hosting and database
 
@@ -18,7 +19,8 @@ Use this checklist before announcing the MVP publicly. A successful build or log
 - [ ] Render environment has `DATABASE_URL`, `JWT_SECRET` (32+ characters), `CORS_ORIGIN=https://harshhkashyap.github.io`, and `NODE_ENV=production`.
 - [ ] `https://hooklab-api.onrender.com/api/health` responds with status ok.
 - [x] `https://hooklab-api.onrender.com/api/health/ready` returns status ready (owner-confirmed).
-- [x] Added owner-operated PostgreSQL backup and restore instructions in [DATABASE-BACKUP-RESTORE.md](DATABASE-BACKUP-RESTORE.md).\n- [ ] Owner must create a real production backup, store it securely off-provider, and verify a restore in a separate database.
+- [x] Added owner-operated PostgreSQL backup and restore instructions in [DATABASE-BACKUP-RESTORE.md](DATABASE-BACKUP-RESTORE.md).
+- [ ] Owner must create a real production backup, store it securely off-provider, and verify a restore in a separate database.
 - [ ] Record the Render Free PostgreSQL expiry date in the provider dashboard and migrate before expiry.
 
 ## 3. Owner/Admin access

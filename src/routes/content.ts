@@ -3,7 +3,7 @@ import { ContentStatus, Role } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { requireAuth, requireRoles } from "../middleware/auth";
-import { canClientReviewContent, validateContentTransition } from "../lib/content-workflow";
+import { canClientReviewContent, hasFutureSchedule, validateContentTransition } from "../lib/content-workflow";
 
 export const contentRouter = Router();
 contentRouter.use(requireAuth);
@@ -44,6 +44,7 @@ contentRouter.post("/", requireRoles(Role.ADMIN, Role.STAFF), async (req, res, n
     if (!parsed.success) return res.status(400).json({ error: "Invalid content details", details: parsed.error.flatten() });
     const status = parsed.data.status || "DRAFT";
     if (status !== "DRAFT" && status !== "IN_REVIEW") return res.status(400).json({ error: "New content must start as DRAFT or IN_REVIEW" });
+    if (parsed.data.scheduledAt && !hasFutureSchedule(new Date(parsed.data.scheduledAt))) return res.status(400).json({ error: "Scheduled date must be in the future" });
     const post = await prisma.contentPost.create({
       data: { ...parsed.data, assetUrl: parsed.data.assetUrl || null, scheduledAt: parsed.data.scheduledAt ? new Date(parsed.data.scheduledAt) : null, status, organizationId: req.auth!.organizationId, createdByUserId: req.auth!.userId },
       select: { id: true, title: true, platform: true, format: true, campaign: true, caption: true, assetUrl: true, scheduledAt: true, publishedAt: true, status: true, reviewNote: true, createdAt: true, updatedAt: true }
@@ -80,7 +81,18 @@ contentRouter.patch("/:postId", async (req, res, next) => {
 
     if (req.auth!.role !== Role.ADMIN && req.auth!.role !== Role.STAFF) return res.status(403).json({ error: "Not allowed" });
     const nextStatus = data.status ?? existing.status;
-    const transitionError = validateContentTransition(existing.status, nextStatus, Boolean(data.scheduledAt || existing.scheduledAt));
+    const effectiveScheduledAt = data.scheduledAt === undefined ? existing.scheduledAt : (data.scheduledAt ? new Date(data.scheduledAt) : null);
+    if (data.scheduledAt !== undefined && data.scheduledAt !== null && !hasFutureSchedule(effectiveScheduledAt)) {
+      return res.status(400).json({ error: "Scheduled date must be in the future" });
+    }
+    const enteringScheduled = existing.status !== ContentStatus.SCHEDULED && nextStatus === ContentStatus.SCHEDULED;
+    if (enteringScheduled && !hasFutureSchedule(effectiveScheduledAt)) {
+      return res.status(400).json({ error: "Choose a future scheduled date before scheduling" });
+    }
+    if (nextStatus === ContentStatus.SCHEDULED && data.scheduledAt === null) {
+      return res.status(400).json({ error: "Scheduled content must have a future scheduled date" });
+    }
+    const transitionError = validateContentTransition(existing.status, nextStatus, Boolean(effectiveScheduledAt));
     if (transitionError === "APPROVE_BEFORE_SCHEDULING") return res.status(400).json({ error: "Approve this content before scheduling" });
     if (transitionError === "SCHEDULE_DATE_REQUIRED") return res.status(400).json({ error: "Add a scheduled date before scheduling" });
     if (transitionError === "APPROVE_AND_SCHEDULE_BEFORE_PUBLISH") return res.status(400).json({ error: "Approve and schedule this content before marking it published" });

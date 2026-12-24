@@ -24,7 +24,7 @@ HookLab is a creative-services and creator-operations platform being built in pr
 | Creator finance | Internal earnings ledger and status tracking; no money transfer |
 | Billing | Invoice creation and manual payment records; no payment gateway or card collection |
 | Social Media Studio | Organization-scoped content planner and DRAFT → IN_REVIEW → APPROVED → SCHEDULED → PUBLISHED workflow; publishing is manual |
-| AI Studio | Local creative-starter tool for short-form scripts and captions; no external AI model/API connected |
+| AI Studio | Local creative toolkit with multiple hooks, short-form scripts, captions, CTAs and hashtag starters; admins/staff can transfer a generated caption into a Social Studio draft; no external AI model/API connected |
 | Academy | Six courses, 40 lessons, practical tasks, learning outcomes, final projects and saved learner progress |
 | Business Network | Public creator discovery, organization-owned brand/agency profiles, city/industry discovery and creator collaboration requests with a private creator inbox |
 | Admin HQ | User, enquiry, project, billing, finance and activity views |
@@ -48,7 +48,7 @@ node --check app/api.js
 docker build -t hooklab-api:local .
 ```
 
-The Business Network includes organization-scoped brand/agency profiles, public opt-in directory listings, HTTP(S)-only website links, creator collaboration requests, organization-scoped request history and creator accept/decline inbox actions, and accepted collaborations can be converted into tracked projects with an initial creator-assigned task. The built-in Node test suite covers organization profile isolation and public directory privacy, as well as project access, invoice settlement, delivery review, client final approval, creator earning calculations and payout-state transitions, plus Social Studio approval and publishing rules. Set `DATABASE_URL`, `JWT_SECRET` and `RUN_API_INTEGRATION=true` to run the API integration test against a migrated test database. GitHub Actions provisions a temporary PostgreSQL database, applies migrations, and runs the integration checks on relevant changes. The integration test creates disposable test records; use only a test database.
+The Business Network includes organization-scoped brand/agency profiles, public opt-in directory listings, HTTP(S)-only website links, creator collaboration requests, organization-scoped request history and creator accept/decline inbox actions, and accepted collaborations can be converted into tracked projects with an initial creator-assigned task. The built-in Node test suite covers organization profile isolation and public directory privacy, as well as project access, invoice settlement, delivery review, client final approval, creator earning calculations and payout-state transitions, plus Social Studio approval, publishing and future-date scheduling rules. Set `DATABASE_URL`, `JWT_SECRET` and `RUN_API_INTEGRATION=true` to run the API integration test against a migrated test database. GitHub Actions provisions a temporary PostgreSQL database, applies migrations, and runs the integration checks on relevant changes. The integration test creates disposable test records; use only a test database.
 
 ## Deployment and launch checks
 

@@ -34,7 +34,7 @@ app.use(cors({ origin: (origin, callback) => {
 } }));
 app.use(express.json({ limit: "32kb" }));
 
-// A tighter limit on authentication endpoints reduces password-guessing and signup abuse.
+// A tighter limit on sensitive authentication actions reduces password-guessing and signup abuse.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: Number(process.env.AUTH_RATE_LIMIT || 10),
@@ -42,7 +42,11 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "Too many authentication attempts. Please try again later." }
 });
-app.use("/api/auth", authLimiter);
+// Apply the stricter limiter only to sensitive auth actions; identity reads use the general API limit.
+app.use("/api/auth/login", authLimiter);
+app.use("/api/auth/register", authLimiter);
+app.use("/api/auth/profile", authLimiter);
+app.use("/api/auth/password", authLimiter);
 app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standardHeaders: "draft-7", legacyHeaders: false }));
 
 app.get("/api/health", (_req, res) => res.json({ status: "ok", service: "hooklab-api", timestamp: new Date().toISOString() }));

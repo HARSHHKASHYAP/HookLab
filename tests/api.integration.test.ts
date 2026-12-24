@@ -195,6 +195,39 @@ test("API integration: health, registration, login and role boundaries", { skip:
     });
     assert.equal(rateLimitedBrief.status, 429);
 
+    // Client-created briefs are global intake: only the configured platform owner
+    // can review and convert them, while the submitting client keeps project access.
+    const savedClientBrief = await db.lead.findFirst({
+      where: { createdByUserId: registered.user.id, organizationId: null },
+      select: { id: true }
+    });
+    assert.ok(savedClientBrief);
+    const ownerBriefList = await request("/api/leads", {
+      headers: { authorization: "Bearer " + ownerToken }
+    });
+    assert.equal(ownerBriefList.status, 200);
+    const ownerBriefData = await ownerBriefList.json() as { leads: Array<{ id: string }> };
+    assert.ok(ownerBriefData.leads.some(item => item.id === savedClientBrief?.id));
+    const otherAdminBriefList = await request("/api/leads", {
+      headers: { authorization: "Bearer " + otherAdminToken }
+    });
+    assert.equal(otherAdminBriefList.status, 200);
+    const otherAdminBriefData = await otherAdminBriefList.json() as { leads: Array<{ id: string }> };
+    assert.ok(!otherAdminBriefData.leads.some(item => item.id === savedClientBrief?.id));
+
+    const convertedClientBrief = await request("/api/leads/" + savedClientBrief!.id + "/convert", {
+      method: "POST",
+      headers: { authorization: "Bearer " + ownerToken }
+    });
+    assert.equal(convertedClientBrief.status, 201);
+    const convertedClientBriefData = await convertedClientBrief.json() as { project: { id: string } };
+    const clientProjectsAfterConversion = await request("/api/projects", {
+      headers: { authorization: "Bearer " + registered.token }
+    });
+    assert.equal(clientProjectsAfterConversion.status, 200);
+    const clientProjectsData = await clientProjectsAfterConversion.json() as { projects: Array<{ id: string }> };
+    assert.ok(clientProjectsData.projects.some(item => item.id === convertedClientBriefData.project.id));
+
     const duplicate = await request("/api/auth/register", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -429,6 +462,31 @@ test("API integration: health, registration, login and role boundaries", { skip:
     assert.equal(requesterApprovalData.project.status, "COMPLETED");
     assert.equal(requesterApprovalData.project.clientApprovalStatus, "APPROVED");
 
+    // Final approval must re-check every task in the same write as project completion.
+    const pendingDeliveryProject = await db.project.create({
+      data: {
+        name: "Final approval delivery race guard",
+        organizationId: registered.organization.id,
+        clientUserId: registered.user.id,
+        status: "REVIEW",
+        tasks: { create: { title: "Delivery awaiting review", deliveryStatus: "IN_REVIEW" } }
+      },
+      select: { id: true, tasks: { select: { id: true } } }
+    });
+    const earlyFinalApproval = await request("/api/projects/" + pendingDeliveryProject.id + "/client-approval", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + registered.token, "content-type": "application/json" },
+      body: JSON.stringify({ status: "APPROVED" })
+    });
+    assert.equal(earlyFinalApproval.status, 409);
+    await db.task.update({ where: { id: pendingDeliveryProject.tasks[0].id }, data: { deliveryStatus: "APPROVED" } });
+    const finalApprovalAfterDelivery = await request("/api/projects/" + pendingDeliveryProject.id + "/client-approval", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + registered.token, "content-type": "application/json" },
+      body: JSON.stringify({ status: "APPROVED" })
+    });
+    assert.equal(finalApprovalAfterDelivery.status, 200);
+
     const creatorCannotCreateCollaboration = await request("/api/collaborations", {
       method: "POST",
       headers: { authorization: "Bearer " + creator.token, "content-type": "application/json" },
@@ -446,6 +504,12 @@ test("API integration: health, registration, login and role boundaries", { skip:
     assert.equal(inactiveCreatorDirectory.status, 200);
     const inactiveCreatorData = await inactiveCreatorDirectory.json() as { creators: Array<{ id: string }> };
     assert.ok(!inactiveCreatorData.creators.some(profile => profile.id === creatorProfile.id));
+    const inactiveCreatorCannotBeRepublished = await request("/api/creators/" + creatorProfile.id + "/publication", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + ownerToken, "content-type": "application/json" },
+      body: JSON.stringify({ isPublic: true })
+    });
+    assert.equal(inactiveCreatorCannotBeRepublished.status, 409);
     await db.user.update({ where: { id: creatorIdentity.id }, data: { isActive: true } });
 
     const ownProject = await db.project.create({
@@ -727,6 +791,28 @@ test("API integration: health, registration, login and role boundaries", { skip:
       headers: { authorization: "Bearer " + registered.token }
     });
     assert.equal(enroll.status, 200);
+
+    const skippedProgress = await request("/api/academy/creator-foundations/progress", {
+      method: "PATCH",
+      headers: {
+        authorization: "Bearer " + registered.token,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ completedLessons: 2 })
+    });
+    assert.equal(skippedProgress.status, 409);
+
+    const firstLesson = await request("/api/academy/creator-foundations/progress", {
+      method: "PATCH",
+      headers: {
+        authorization: "Bearer " + registered.token,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ completedLessons: 1 })
+    });
+    assert.equal(firstLesson.status, 200);
+    const firstLessonData = await firstLesson.json() as { enrollment: { completedLessons: number } };
+    assert.equal(firstLessonData.enrollment.completedLessons, 1);
 
     const progress = await request("/api/academy/creator-foundations/progress", {
       method: "PATCH",
