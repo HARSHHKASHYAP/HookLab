@@ -1,5 +1,8 @@
 name: API quality checks
 
+permissions:
+  contents: read
+
 concurrency:
   group: api-quality-${{ github.ref }}
   cancel-in-progress: true
@@ -17,6 +20,7 @@ on:
       - "package.json"
       - "tsconfig.json"
       - ".github/workflows/api-ci.yml"
+      - ".github/workflows/api-uptime.yml"
   pull_request:
     paths:
       - "src/**"
@@ -29,6 +33,7 @@ on:
       - "package.json"
       - "tsconfig.json"
       - ".github/workflows/api-ci.yml"
+      - ".github/workflows/api-uptime.yml"
 
 jobs:
   quality:
@@ -60,6 +65,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Validate GitHub Actions workflow YAML
+        run: ruby -e 'require "yaml"; ARGV.each { |file| YAML.parse_file(file); puts "Valid YAML: #{file}" }' .github/workflows/api-ci.yml .github/workflows/api-uptime.yml
       - name: Validate Prisma schema
         run: npx prisma validate
       - name: Generate Prisma client
