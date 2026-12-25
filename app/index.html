@@ -248,6 +248,32 @@ body:after{content:"";position:fixed;z-index:-1;inset:-20%;pointer-events:none;b
 #app:focus{outline:2px solid var(--cyan);outline-offset:7px;border-radius:12px}
 #view:focus{outline:2px solid var(--cyan);outline-offset:7px;border-radius:12px}
 @media(prefers-reduced-motion:reduce){.skip-link{transition:none}}
+
+/* Unified depth system: workspace cards, controls and responsive surfaces */
+#view{position:relative;isolation:isolate}
+#view:before{content:"";position:absolute;inset:-18px -12px auto;height:230px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 8% 0%,#ff4fa31b,transparent 48%),radial-gradient(ellipse at 88% 0%,#62e8ef16,transparent 46%)}
+#view .panel,#view .project-card,#view .admin-kpi,#view .admin-lead-card{transform-style:preserve-3d}
+#view .panel{background-image:radial-gradient(ellipse at 100% 0%,#ffffff0b,transparent 42%),linear-gradient(145deg,#282452ed,#191735f2)}
+#view .panel h2{ text-wrap:balance }
+#view .grid>.panel{min-width:0}
+#view button:focus-visible,#view a:focus-visible,#view input:focus-visible,#view select:focus-visible,#view textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+.tabs button.active{position:relative}
+.tabs button.active:after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;box-shadow:0 0 22px #ffe36e35}
+@media(hover:hover) and (pointer:fine){
+ #view .panel:hover{transform:translateY(-4px) perspective(900px) rotateX(.35deg);border-color:#62e8ef55}
+ #view .project-card:hover,#view .admin-kpi:hover{transform:translateY(-5px) perspective(900px) rotateX(.6deg)}
+}
+@media(max-width:780px){
+ #view .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+ #view .admin-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tabs{scroll-snap-type:x proximity}
+ .tabs button{scroll-snap-align:start}
+}
+@media(prefers-reduced-motion:reduce){
+ #view .panel,#view .project-card,#view .admin-kpi,#view .admin-lead-card{transform:none!important}
+ .tabs{scroll-behavior:auto}
+}
+
 </style>
 </head>
 <body><a class="skip-link" href="#app">Skip to workspace content</a><div class="shell"><header class="top"><div><div class="brand">HOOK<span>✳</span>LAB</div><small>CREATE. CONNECT. GROW.</small></div><div class="row"><span id="who" class="muted"></span><button id="logout" class="btn secondary hidden">Sign out</button></div></header><main id="app" tabindex="-1"><p class="status">Loading HookLab workspace…</p></main></div><script src="./api.js?v=hooklab-20261223-auth-telemetry-1"></script></body></html>
