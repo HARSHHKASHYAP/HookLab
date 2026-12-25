@@ -40,3 +40,16 @@ test("workspace visual depth remains responsive and keyboard accessible", () => 
   assert.match(workspaceHtml, /#view button:focus-visible/);
   assert.match(workspaceHtml, /@media\(prefers-reduced-motion:reduce\)/);
 });
+
+
+test("workspace quick jump mirrors the role-filtered section list", () => {
+  assert.match(workspaceJs, /<select id="workspaceJump"[^>]*aria-label="Jump to workspace section">/);
+  assert.match(workspaceJs, /tabs\.map\(\(\[id,label\]\)=>'<option value="/);
+  assert.match(workspaceJs, /\$\("workspaceJump"\)\.onchange/);
+  assert.match(workspaceJs, /tab=\$\("workspaceJump"\)\.value;dashboard\(\)\.then\(\(\)=>\$\("view"\)\?\.focus\(\)\)/);
+});
+
+test("desktop quick jump has a Ctrl or Command plus K shortcut", () => {
+  assert.match(workspaceJs, /\(e\.ctrlKey\|\|e\.metaKey\)&&e\.key\.toLowerCase\(\)==="k"/);
+  assert.match(workspaceJs, /\$\("workspaceJump"\)\?\.focus\(\)/);
+});
