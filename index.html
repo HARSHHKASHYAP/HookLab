@@ -129,6 +129,25 @@ section .section-head h2{text-shadow:0 8px 30px #08071999}
 @media(max-width:800px){.card:hover,.eco-card:hover,.price:hover{transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){.reveal-on-scroll{opacity:1;transform:none;transition:none}.work-item,.card,.eco-card,.price,.step{will-change:auto}}
 
+
+/* HookLab visual system: consistent depth and accessible interaction */
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+.card,.price,.work-item,.creator,.contact{transform-style:preserve-3d}
+.card,.price{background-image:radial-gradient(ellipse at 100% 0%,#ffffff0b,transparent 46%),linear-gradient(145deg,#171c2b,#0f121c)}
+.card h3,.price h3,.work-item h3{ text-wrap:balance }
+.card p,.price p,.work-item p{ text-wrap:pretty }
+@media(hover:hover) and (pointer:fine){
+ .card:hover,.price:hover,.work-item:hover{box-shadow:0 24px 60px #0007,0 0 24px var(--glow,#7c8cff22)}
+ .work-item:hover{transform:translateY(-6px) perspective(1000px) rotateX(1deg)}
+}
+@media(max-width:800px){
+ .card,.price,.work-item{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ .card,.price,.work-item,.btn{transition:none!important;transform:none!important}
+}
+
 </style>
 </head>
 <body>
