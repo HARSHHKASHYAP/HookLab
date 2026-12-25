@@ -29,3 +29,7 @@ test("dynamic workspace content is focusable and loading is announced", () => {
 test("workspace keeps reduced-motion support", () => {
   assert.match(workspaceHtml, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
 });
+
+test("section navigation moves keyboard focus to the newly rendered content", () => {
+  assert.match(workspaceJs, /dashboard\(\)\.then\(\(\)=>\$\("view"\)\?\.focus\(\)\)/);
+});
