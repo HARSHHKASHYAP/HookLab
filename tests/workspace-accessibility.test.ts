@@ -33,3 +33,10 @@ test("workspace keeps reduced-motion support", () => {
 test("section navigation moves keyboard focus to the newly rendered content", () => {
   assert.match(workspaceJs, /dashboard\(\)\.then\(\(\)=>\$\("view"\)\?\.focus\(\)\)/);
 });
+
+test("workspace visual depth remains responsive and keyboard accessible", () => {
+  assert.match(workspaceHtml, /#view \.panel:hover/);
+  assert.match(workspaceHtml, /@media\(max-width:780px\)/);
+  assert.match(workspaceHtml, /#view button:focus-visible/);
+  assert.match(workspaceHtml, /@media\(prefers-reduced-motion:reduce\)/);
+});
