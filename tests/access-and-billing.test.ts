@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canCreatorAccessProject, canManageUnassignedPlatformLeads, isClientProjectOwner, isWorkspaceProject } from "../src/lib/access";
+import { canAccessProjectConversation, canCreatorAccessProject, canManageUnassignedPlatformLeads, isClientProjectOwner, isWorkspaceProject } from "../src/lib/access";
 import { calculateInvoicePayment } from "../src/lib/invoice-payment";
 import {
   calculateCreatorEarning,
@@ -16,6 +16,24 @@ test("client can access only a project created from their own brief", () => {
   assert.equal(isClientProjectOwner(project, "client-a"), true);
   assert.equal(isClientProjectOwner(project, "client-b"), false);
   assert.equal(isClientProjectOwner({ sourceLead: null }, "client-a"), false);
+});
+
+test("project conversation authorization isolates client, creator, and workspace roles", () => {
+  const project = {
+    organizationId: "org-a",
+    clientUserId: "client-a",
+    sourceLead: { createdByUserId: "brief-owner", assignedCreatorId: "creator-a" }
+  };
+
+  assert.equal(canAccessProjectConversation(project, "CLIENT", "client-a", "org-b"), true);
+  assert.equal(canAccessProjectConversation(project, "CLIENT", "brief-owner", "org-b"), true);
+  assert.equal(canAccessProjectConversation(project, "CLIENT", "client-b", "org-a"), false);
+  assert.equal(canAccessProjectConversation(project, "CREATOR", "creator-user", "org-b", false, "creator-a"), true);
+  assert.equal(canAccessProjectConversation(project, "CREATOR", "other-user", "org-a", false, "creator-b"), false);
+  assert.equal(canAccessProjectConversation(project, "CREATOR", "creator-user", "org-a", true, "creator-b"), true);
+  assert.equal(canAccessProjectConversation(project, "ADMIN", "admin-a", "org-a"), true);
+  assert.equal(canAccessProjectConversation(project, "STAFF", "staff-b", "org-b"), false);
+  assert.equal(canAccessProjectConversation(project, "ADMIN", "admin-a", ""), false);
 });
 
 test("creator can access a project only through an assigned task or assigned lead", () => {

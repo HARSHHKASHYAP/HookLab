@@ -4,7 +4,7 @@ import { Role } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { requireAuth } from "../middleware/auth";
-import { canCreatorAccessProject, isClientProjectOwner } from "../lib/access";
+import { canAccessProjectConversation } from "../lib/access";
 
 export const messagesRouter = Router();
 messagesRouter.use(requireAuth);
@@ -27,20 +27,17 @@ async function accessibleProject(projectId: string, userId: string, role: Role, 
   });
   if (!project) return null;
 
-  if (role === Role.CLIENT) {
-    return isClientProjectOwner(project, userId) ? project : null;
-  }
-  if (role !== Role.CREATOR) {
-    return project.organizationId === organizationId ? project : null;
+  if (role === Role.CREATOR) {
+    const profile = await prisma.creatorProfile.findUnique({ where: { userId }, select: { id: true } });
+    if (!profile) return null;
+    const assignedTask = await prisma.task.findFirst({
+      where: { projectId, assignedCreatorId: profile.id },
+      select: { id: true }
+    });
+    return canAccessProjectConversation(project, role, userId, organizationId, Boolean(assignedTask), profile.id) ? project : null;
   }
 
-  const profile = await prisma.creatorProfile.findUnique({ where: { userId }, select: { id: true } });
-  if (!profile) return null;
-  const assignedTask = await prisma.task.findFirst({
-    where: { projectId, assignedCreatorId: profile.id },
-    select: { id: true }
-  });
-  return canCreatorAccessProject(project, Boolean(assignedTask), profile.id) ? project : null;
+  return canAccessProjectConversation(project, role, userId, organizationId) ? project : null;
 }
 
 messagesRouter.get("/:projectId/messages", async (req, res, next) => {

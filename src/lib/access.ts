@@ -1,6 +1,7 @@
 export type ProjectAccessRecord = {
   sourceLead?: { createdByUserId?: string | null; assignedCreatorId?: string | null } | null;
   clientUserId?: string | null;
+  organizationId?: string | null;
 };
 
 export function isClientProjectOwner(project: ProjectAccessRecord, userId: string): boolean {
@@ -13,6 +14,20 @@ export function canCreatorAccessProject(
   creatorProfileId: string
 ): boolean {
   return Boolean(creatorProfileId) && (hasAssignedTask || project.sourceLead?.assignedCreatorId === creatorProfileId);
+}
+
+/** Centralized authorization rule for project conversations across every workspace role. */
+export function canAccessProjectConversation(
+  project: ProjectAccessRecord,
+  role: string,
+  userId: string,
+  organizationId: string,
+  hasAssignedTask = false,
+  creatorProfileId = ""
+): boolean {
+  if (role === "CLIENT") return isClientProjectOwner(project, userId);
+  if (role === "CREATOR") return canCreatorAccessProject(project, hasAssignedTask, creatorProfileId);
+  return Boolean(organizationId) && project.organizationId === organizationId;
 }
 
 export function isWorkspaceProject(projectOrganizationId: string, userOrganizationId: string): boolean {
